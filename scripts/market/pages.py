@@ -426,7 +426,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
   }
   function whatTxt(e){return e.beds?f(T.similar_beds,{beds:bedsLabel(st.beds),type:typeWord(st.type)}):f(T.all_type,{type:typeWord(st.type)})}
   function basisE(e,a){
-    var yt=(a.w||e.ytd)&&D.period_ytd,fr=yt?D.period_ytd[0]:D.period_sales[0],to=D.period_sales[1];
+    var yt=(a.w||e.ytd)&&D.period_ytd,fr=(yt||(e.how==='building'&&D.period_ytd))?D.period_ytd[0]:D.period_sales[0],to=D.period_sales[1];
     var t=e.how==='building'?f(T.basis_building,{n:nf(e.n),bld:esc(e.bld),from:fd(fr),to:fd(to)}):
       e.how==='model'?f(T.basis_model,{n:nf(e.n),what:whatTxt(e),area:esc(a.label),from:fd(fr),to:fd(to)}):
       f(T.basis,{n:e.n,what:e.what,area:esc(a.label),from:fd(fr),to:fd(to)})+(e.exact?'':T.wider);
