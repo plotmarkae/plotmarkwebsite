@@ -1,0 +1,14 @@
+name: Live site snapshot (for checks)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror plotmark.ae
+        run: |
+          wget -q -m -np -e robots=off --reject-regex '\.(png|jpe?g|webp|svg|ico|woff2?)$' https://plotmark.ae/ || true
+          for u in market/data.json valuation/data.json sitemap.xml llms.txt robots.txt 404.html; do wget -q -x "https://plotmark.ae/$u" || true; done
+          find plotmark.ae -type f | wc -l
+          tar -czf s.tgz plotmark.ae && echo "SNAPSTART" && base64 -w0 s.tgz && echo && echo "SNAPEND"
