@@ -154,12 +154,15 @@ def save_history(out, val):
             'dubai': {k: d.get(k) for k in ('sales_count', 'sales_value', 'offplan_share', 'median_psf_units', 'rent_contracts', 'median_rent_flats')},
             'communities': {c['name']: {'sales': c.get('sales'), 'psf': c.get('median_psf'), 'offplan': c.get('offplan_share'), 'rent_flat': c.get('median_rent_flat')}
                             for c in out.get('communities', [])},
+            'months': [{'month': m['month'], 'sales': m['sales'], 'partial': m.get('partial', False)} for m in out.get('months', [])],
             'areas': {}}
     for a in (val or {}).get('areas', []):
         g = a['g']
         row = {'sales': a['sales']}
         for key, name in (('Apartment|any|all', 'apt_psf'), ('Villa|any|all', 'villa_psf'), ('Apartment|1|ready', 'apt1_psf'), ('Apartment|2|ready', 'apt2_psf')):
             if key in g: row[name] = g[key]['med']
+        for key, name in (('Apartment|1|ready', 'apt1_price'), ('Apartment|2|ready', 'apt2_price')):
+            if key in g and g[key].get('price'): row[name] = g[key]['price']
         for key, name in (('Apartment|1', 'apt1_rent'), ('Apartment|2', 'apt2_rent')):
             if key in a['r']: row[name] = a['r'][key]['med']
         snap['areas'][a['name']] = row

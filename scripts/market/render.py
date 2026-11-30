@@ -191,15 +191,20 @@ def main():
     print('rendered market page from', state, 'data')
     vdata = None
     try:
-        vdata = valuation_page(data)
+        vdata, vstate = load_valuation(data)
+        os.makedirs('valuation', exist_ok=True)
+        if vdata and not vdata.get('fallback'): json.dump(vdata, open('valuation/data.json', 'w'), separators=(',', ':'))
+        print('valuation data:', vstate)
     except Exception as e:
-        print('valuation page skipped:', e)
+        print('valuation data skipped:', e)
+    weeks = []
     try:
-        price_check_page(vdata)
+        import pages   # valuation, price check, market pulse and language pages (scripts/market/pages.py)
+        weeks = pages.build_all(vdata)
     except Exception as e:
-        print('price check page skipped:', e)
+        print('generated pages skipped:', e)
     try:
-        homepage(data)
+        homepage(data, weeks)
     except Exception as e:
         print('homepage market band skipped:', e)
 
@@ -417,7 +422,7 @@ def spark(months, W=320, H=110):
         g.append(f'<text x="{x + bw / 2:.1f}" y="{H - 4}" text-anchor="middle" font-size="10" fill="#6B6259">{m["label"][0]}</text>')
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Registered sales in Dubai by month this year">{"".join(g)}</svg>'
 
-def homepage(data):
+def homepage(data, weeks=None):
     if not data or not os.path.exists('index.html'): return
     s = open('index.html').read()
     if '<!--PULSE-->' not in s: return
@@ -429,6 +434,14 @@ def homepage(data):
         cls = 'up' if pc >= 0 else 'down'; arrow = '▲' if pc >= 0 else '▼'
         chg = f'<p class="chg"><b>{full[-1]["sales"]:,}</b> sales in {dt.date.fromisoformat(full[-1]["month"] + "-01").strftime("%B")} <span class="{cls}">{arrow} {abs(pc):.0f}%</span> vs {dt.date.fromisoformat(full[-2]["month"] + "-01").strftime("%B")}</p>'
     ytd = sum(m['sales'] for m in months)
+    take = ''
+    if weeks:
+        try:
+            import pages
+            tk = pages.takes(pages.pulse_facts(weeks, len(weeks) - 1), 'en')
+            take = f'<p class="pulse-take"><b>This week:</b> {tk[1] if len(tk) > 1 else tk[0]}</p>'
+        except Exception as e:
+            print('homepage take skipped:', e)
     upd = dlong(data['generated_at'])
     block = f'''<!--PULSE-->
 <section class="pulse" aria-labelledby="pulse-title">
@@ -446,7 +459,7 @@ def homepage(data):
         </dl>
         <div class="pulse-chart"><span class="lbl">Sales by month</span>{chg}{spark(months)}</div>
       </div>
-      <div class="pulse-links"><a href="/market/">Prices and rents by community →</a><a href="/price-check/">Is this price fair? →</a><a href="/valuation/">What is your home worth? →</a></div>
+      {take}<div class="pulse-links"><a href="/market-pulse/">This week's Market Pulse →</a><a href="/price-check/">Is this price fair? →</a><a href="/valuation/">What is your home worth? →</a><a href="/market/">Prices by community →</a></div>
     </div>
   </div>
 </section>

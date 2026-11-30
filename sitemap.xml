@@ -40,4 +40,56 @@
     <loc>https://plotmark.ae/price-check/</loc>
     <changefreq>weekly</changefreq>
   </url>
+  <url>
+    <loc>https://plotmark.ae/market-pulse/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ar/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ar/valuation/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ar/price-check/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ar/market-pulse/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ru/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ru/valuation/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ru/price-check/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/ru/market-pulse/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/zh/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/zh/valuation/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/zh/price-check/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://plotmark.ae/zh/market-pulse/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
 </urlset>
