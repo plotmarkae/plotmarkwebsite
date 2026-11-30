@@ -36,4 +36,8 @@
     <loc>https://plotmark.ae/valuation/</loc>
     <changefreq>weekly</changefreq>
   </url>
+  <url>
+    <loc>https://plotmark.ae/price-check/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
 </urlset>

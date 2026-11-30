@@ -134,6 +134,33 @@ def label(area):
     nice = area.title().replace(' Of ', ' of ').replace(' Al ', ' Al ')
     return f'{c} ({nice})' if c and c.lower() != area.lower() else (c or nice)
 
+def save_history(out, val):
+    """Append this week's figures to market-data/history.json (kept in the repo), one entry per date."""
+    path = 'market-data/history.json'
+    try:
+        hist = json.load(open(path))
+    except Exception:
+        hist = {'about': 'Weekly snapshots of Dubai Land Department figures, saved by Plotmark every Monday.', 'weeks': []}
+    d = out['dubai']
+    snap = {'date': out['generated_at'][:10],
+            'period_sales': d.get('period_sales'), 'period_rents': d.get('period_rents'),
+            'dubai': {k: d.get(k) for k in ('sales_count', 'sales_value', 'offplan_share', 'median_psf_units', 'rent_contracts', 'median_rent_flats')},
+            'communities': {c['name']: {'sales': c.get('sales'), 'psf': c.get('median_psf'), 'offplan': c.get('offplan_share'), 'rent_flat': c.get('median_rent_flat')}
+                            for c in out.get('communities', [])},
+            'areas': {}}
+    for a in (val or {}).get('areas', []):
+        g = a['g']
+        row = {'sales': a['sales']}
+        for key, name in (('Apartment|any|all', 'apt_psf'), ('Villa|any|all', 'villa_psf'), ('Apartment|1|ready', 'apt1_psf'), ('Apartment|2|ready', 'apt2_psf')):
+            if key in g: row[name] = g[key]['med']
+        for key, name in (('Apartment|1', 'apt1_rent'), ('Apartment|2', 'apt2_rent')):
+            if key in a['r']: row[name] = a['r'][key]['med']
+        snap['areas'][a['name']] = row
+    hist['weeks'] = [w for w in hist['weeks'] if w.get('date') != snap['date']] + [snap]
+    hist['weeks'].sort(key=lambda w: w['date'])
+    json.dump(hist, open(path, 'w'), separators=(',', ':'))
+    print('history weeks saved:', len(hist['weeks']), flush=True)
+
 def main():
     today = dt.date.today()
     year = today.year
@@ -196,6 +223,11 @@ def main():
         print('valuation areas:', len(val['areas']), flush=True)
     except Exception as e:
         print('valuation stats skipped:', e, flush=True)
+        val = None
+    try:
+        save_history(out, val)
+    except Exception as e:
+        print('history not saved:', e, flush=True)
     print(json.dumps({k: out[k] for k in ('generated_at', 'dubai')}, indent=1))
     print(json.dumps(comm, indent=1))
 

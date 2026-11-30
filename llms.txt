@@ -27,6 +27,7 @@
 - [Home](https://plotmark.ae/): services, communities, how it works, FAQ and enquiry form
 - [Dubai mortgage calculator](https://plotmark.ae/mortgages/): monthly payment, maximum loan under UAE Central Bank limits (80% first home up to AED 5M for expatriates, 70% above; 50% off-plan; 50% debt burden ratio; 25-year maximum term), and upfront costs (4% DLD transfer fee, 0.25% + AED 290 mortgage registration, trustee fee). Plotmark is a real estate brokerage, not a mortgage broker.
 - [Property valuation](https://plotmark.ae/valuation/): instant estimate of a Dubai home's value from registered DLD sales of similar homes (area, type, bedrooms, size, ready or off-plan), with typical rent and gross yield; refreshed weekly. Indicative, not a formal valuation.
+- [Price check](https://plotmark.ae/price-check/): "Is this price fair?" compares any Dubai asking price per sq ft with registered DLD sales of similar homes (area, type, bedrooms, ready or off-plan), shows the normal price range for its size and the gross yield at that price; refreshed weekly.
 - [Dubai market trends](https://plotmark.ae/market/): sales volumes, off-plan share, price per sq ft and rents by community, refreshed weekly from Dubai Land Department open data
 - [Insights](https://plotmark.ae/insights/): Dubai property guides
   - [Off-plan vs ready property in Dubai: which suits you?](https://plotmark.ae/insights/off-plan-vs-ready-property-dubai/): How buying off-plan and buying ready compare on price, payment, risk, financing and timing, and the questions to ask before you choose.

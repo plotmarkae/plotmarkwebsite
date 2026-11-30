@@ -3,6 +3,8 @@
 # - Every Monday (and any commit message containing [market]) the Dubai market
 #   trends page is refreshed from Dubai Land Department open data.
 # - "Run workflow" on the Actions tab does a manual refresh + publish.
+# - Each refresh appends that week's figures to market-data/history.json and
+#   commits it, so Plotmark builds its own price history over time.
 name: Publish site
 
 on:
@@ -13,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # lets the weekly run save market-data/history.json back to the repo
   pages: write
   id-token: write
 
@@ -37,6 +39,17 @@ jobs:
         continue-on-error: true   # if DLD is down, render.py falls back to the live data.json
         timeout-minutes: 45
         run: python3 scripts/market/fetch.py
+
+      - name: Save weekly market history to the repo
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[market]')
+        continue-on-error: true
+        run: |
+          if [ -f market-data/history.json ]; then
+            git config user.name "plotmark-data"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add market-data/history.json
+            git diff --cached --quiet || { git commit -m "Weekly market history [skip ci]" && git push; }
+          fi
 
       - name: Render market page
         run: python3 scripts/market/render.py

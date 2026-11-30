@@ -1,4 +1,4 @@
-"""Render market/index.html and valuation/index.html from DLD data. Runs on every deploy.
+"""Render market/, valuation/ and price-check/ pages (and the homepage market band) from DLD data. Runs on every deploy.
 Data comes from this pipeline's fetch job if it ran, otherwise from the live site's last data.json."""
 import json, os, re, html, urllib.request, datetime as dt
 
@@ -189,10 +189,15 @@ def main():
     open('market/index.html', 'w').write(page)
     if data: json.dump(data, open('market/data.json', 'w'))
     print('rendered market page from', state, 'data')
+    vdata = None
     try:
-        valuation_page(data)
+        vdata = valuation_page(data)
     except Exception as e:
         print('valuation page skipped:', e)
+    try:
+        price_check_page(vdata)
+    except Exception as e:
+        print('price check page skipped:', e)
     try:
         homepage(data)
     except Exception as e:
@@ -387,7 +392,7 @@ def valuation_page(market):
 <section class="block" style="padding-top:0" aria-labelledby="vm">
   <div class="wrap">
     <h2 id="vm" class="eyebrow" style="margin-bottom:14px">How this estimate is made</h2>
-    <p class="method">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, registered sales over the last 90 days and Ejari rental contracts over the last 30 days, refreshed every week. We compare homes of the same type and bedrooms in the same DLD area (ready or off-plan); the range is the lower to upper quarter of prices per square foot, applied to your size. Where there are too few matches, the comparison widens and says so. Areas follow DLD names, so boundaries can differ from marketing names. This is an indicative estimate for general information, not a formal valuation or investment advice; formal valuations are carried out by RERA-certified valuers.</p>
+    <p class="method">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, registered sales over the last 90 days and Ejari rental contracts over the last 30 days, refreshed every week. We compare homes of the same type and bedrooms in the same DLD area (ready or off-plan); the range is the lower to upper quarter of prices per square foot, applied to your size. Where there are too few matches, the comparison widens and says so. Areas follow DLD names, so boundaries can differ from marketing names. This is an indicative estimate for general information, not a formal valuation or investment advice; formal valuations are carried out by RERA-certified valuers. Buying instead? <a href="/price-check/">Check if a price is fair</a>.</p>
   </div>
 </section>
 </main>
@@ -398,6 +403,7 @@ def valuation_page(market):
     open('valuation/index.html', 'w').write(page)
     if data and not data.get('fallback'): json.dump(data, open('valuation/data.json', 'w'), separators=(',', ':'))
     print('rendered valuation page from', state, 'data')
+    return data
 
 # ====================== Homepage: live market band and price ticker ======================
 def spark(months, W=320, H=110):
@@ -440,7 +446,7 @@ def homepage(data):
         </dl>
         <div class="pulse-chart"><span class="lbl">Sales by month</span>{chg}{spark(months)}</div>
       </div>
-      <div class="pulse-links"><a href="/market/">Prices and rents by community →</a><a href="/valuation/">What is your home worth? →</a></div>
+      <div class="pulse-links"><a href="/market/">Prices and rents by community →</a><a href="/price-check/">Is this price fair? →</a><a href="/valuation/">What is your home worth? →</a></div>
     </div>
   </div>
 </section>
@@ -453,6 +459,180 @@ def homepage(data):
         s = re.sub(r'<!--TICKER-->.*?<!--/TICKER-->', lambda m: '<!--TICKER-->' + items + items + '<!--/TICKER-->', s, flags=re.S)
     open('index.html', 'w').write(s)
     print('homepage market band updated')
+
+# ====================== "Is this price fair?" page ======================
+def shell(title, desc, url, og_title, ld, css, current):
+    """Header/footer shared with the insights page, so every page looks the same."""
+    src = open('insights/index.html').read()
+    head_tpl = src[:src.index('</head>')]
+    body = src[src.index('</head>'):]
+    style = re.search(r'<style>.*?</style>', head_tpl, flags=re.S).group(0).replace('</style>', css + '</style>')
+    defs = re.search(r'<svg width="0" height="0".*?</svg>\n', body, flags=re.S).group(0)
+    topbar = re.search(r'<div class="topbar">.*?</div>\n</div>\n', body, flags=re.S).group(0)
+    header = re.search(r'<header class="site">.*?</header>', body, flags=re.S).group(0)
+    header = header.replace(' aria-current="page"', '')
+    if current: header = header.replace(f'<a href="{current}">', f'<a href="{current}" aria-current="page">', 1)
+    footer = re.search(r'<footer class="site">.*?</footer>', body, flags=re.S).group(0)
+    menu_js = re.search(r"<script>\n\(function\(\)\{\n  var t=document.getElementById\('menu-toggle'\).*?</script>", body, flags=re.S).group(0)
+    ldt = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>\n' for x in ld)
+    head = re.sub(r'<title>.*?</title>', f'<title>{html.escape(title)}</title>', head_tpl, flags=re.S)
+    head = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{html.escape(desc)}">', head)
+    head = head.replace('https://plotmark.ae/insights/"', url + '"')
+    head = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{html.escape(og_title)}">', head)
+    head = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{html.escape(desc)}">', head)
+    head = re.sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{html.escape(og_title)}">', head)
+    head = re.sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{html.escape(desc)}">', head)
+    head = re.sub(r'<script type="application/ld\+json">.*?</script>\n', '', head, flags=re.S)
+    head = re.sub(r'<style>.*?</style>', lambda m: style, head, flags=re.S)
+    head = head.replace('<link rel="preconnect" href="https://fonts.googleapis.com">', ldt + '<link rel="preconnect" href="https://fonts.googleapis.com">', 1)
+    top = head + '</head>\n<body>\n\n' + defs + topbar + '\n' + header + '\n\n'
+    bottom = '\n\n' + footer + '\n\n' + menu_js + '\n</body>\n</html>\n'
+    return top, bottom
+
+PCSS = VCSS + '''
+.pc-verdict{font-size:clamp(1.6rem,3.4vw,2.3rem);font-weight:800;letter-spacing:-.045em;line-height:1.1;margin:6px 0 6px}
+.pc-verdict.v-low{color:#3D7A55}.pc-verdict.v-mid{color:#3D7A55}.pc-verdict.v-high{color:#A86E12}.pc-verdict.v-top{color:#B0463A}
+.pc-say{font-size:15px;color:var(--charcoal);margin:0}
+.pc-gauge{position:relative;height:12px;border-radius:7px;margin:22px 0 6px;background:linear-gradient(90deg,#CFE3D6 0%,#E3EFE7 30%,#F3EBDD 50%,#F6E1C2 70%,#F2D2CC 100%)}
+.pc-gauge .q{position:absolute;top:-4px;width:2px;height:20px;background:rgba(47,42,37,.25)}
+.pc-gauge .me{position:absolute;top:-9px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--charcoal);border:4px solid #fff;box-shadow:0 4px 12px rgba(47,42,37,.25)}
+.pc-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+'''
+
+PJS = r'''
+(function(){
+  var D=JSON.parse(document.getElementById('vdata').textContent||'null');
+  var CRM_URL='https://xkyxwfdgnkvmmwanegax.supabase.co',CRM_KEY='sb_publishable_haAnDdVKW9zlIZZa32TQHw_lWCAjMmF';
+  var $=function(s){return document.querySelector(s)};
+  var st={type:'Apartment',beds:'2',status:'ready'},last=null;
+  function aed(n){return 'AED '+Math.round(n).toLocaleString('en-US')}
+  function short(n){return n>=1e6?'AED '+(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'AED '+Math.round(n/1e3)+'K'}
+  function fd(s){var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p=String(s).split('-');return +p[2]+' '+m[+p[1]-1]+' '+p[0]}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function num(v){return +String(v||'').replace(/[^\d.]/g,'')}
+  if(!D||!D.areas||!D.areas.length||D.fallback){$('#v-out').innerHTML='<p class="v-empty">The comparison figures are being refreshed from Dubai Land Department data. Please check back shortly, or send us the listing below and we will check it for you.</p>'}
+  else{
+    var sel=$('#v-area'),pop=[],rest=[];
+    D.areas.forEach(function(a,i){(a.label.indexOf('(')>0||i<12?pop:rest).push(a)});
+    rest.sort(function(a,b){return a.label.localeCompare(b.label)});
+    function opts(l){return l.map(function(a){return '<option value="'+esc(a.name)+'">'+esc(a.label)+'</option>'}).join('')}
+    sel.innerHTML='<option value="">Choose a community</option><optgroup label="Most traded">'+opts(pop)+'</optgroup><optgroup label="All areas, A to Z">'+opts(rest)+'</optgroup>';
+  }
+  document.querySelectorAll('.seg2').forEach(function(g){g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    g.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});st[g.dataset.k]=b.dataset.v;calc()})});
+  ['#v-area','#v-size','#v-price'].forEach(function(s){$(s).addEventListener('input',calc)});
+  function pick(a){
+    var b=st.beds,t=st.type,s=st.status,g=a.g,bl=(b==='Studio'?'studio':b+'-bedroom')+' '+t.toLowerCase()+'s';
+    var tries=[[t,b,s,'similar '+bl],[t,b,'all','similar '+bl+' (ready and off-plan)'],[t,'any',s,'all '+t.toLowerCase()+'s'],[t,'any','all','all '+t.toLowerCase()+'s (ready and off-plan)']];
+    for(var i=0;i<tries.length;i++){var k=tries[i][0]+'|'+tries[i][1]+'|'+tries[i][2];if(g[k])return {q:g[k],what:tries[i][3],exact:i===0}}
+    return null;
+  }
+  function calc(){
+    if(!D||!D.areas||D.fallback)return;
+    var a=D.areas.filter(function(x){return x.name===$('#v-area').value})[0],size=num($('#v-size').value),price=num($('#v-price').value),out=$('#v-out');
+    if(!a||!size||!price){out.innerHTML='<p class="v-empty">Enter the community, type, bedrooms, size and asking price to compare it with what similar homes actually sold for.</p>';last=null;return}
+    if(size<150||size>50000){out.innerHTML='<p class="v-empty">Please check the size: it should be in square feet (for example 1,250).</p>';last=null;return}
+    var m=pick(a);
+    if(!m){out.innerHTML='<p class="v-empty">Not enough recent '+st.type.toLowerCase()+' sales in '+esc(a.label)+' to judge this price fairly. Send us the listing below and we will check the comparable sales.</p>';last=null;return}
+    var q=m.q,psf=price/size,diff=100*(psf-q.med)/q.med,v,cls,say;
+    if(psf<q.p25){v='Below most comparable sales';cls='v-low';say='This asking price per sq ft is lower than 3 in 4 similar sales. That can be a real opportunity, or a sign of something to check: condition, view, floor, service charges or tenancy.'}
+    else if(psf<=q.med){v='Below the middle of the market';cls='v-mid';say='Within the normal range for similar homes, on the lower side.'}
+    else if(psf<=q.p75){v='Above the middle of the market';cls='v-high';say='Within the normal range, towards the upper end. Worth comparing finishes, view and floor with cheaper sales.'}
+    else{v='Above most comparable sales';cls='v-top';say='Higher than 3 in 4 similar sales. Unless it has something special, there may be room to negotiate.'}
+    var lo=q.p25*0.85,hi=q.p75*1.15,pos=Math.max(2,Math.min(98,100*(psf-lo)/(hi-lo))),p25=100*(q.p25-lo)/(hi-lo),p50=100*(q.med-lo)/(hi-lo),p75=100*(q.p75-lo)/(hi-lo);
+    var r=a.r[st.type+'|'+st.beds]||null;
+    last={area:a.label,type:st.type,beds:st.beds,status:st.status,size:size,price:price,psf:psf,med:q.med,verdict:v};
+    out.innerHTML='<div class="v-est"><p class="eyebrow">Verdict</p><p class="pc-verdict '+cls+'">'+v+'</p><p class="pc-say">'+say+'</p>'+
+      '<div class="pc-gauge" aria-hidden="true"><span class="q" style="left:'+p25+'%"></span><span class="q" style="left:'+p50+'%"></span><span class="q" style="left:'+p75+'%"></span><span class="me" style="left:'+pos+'%"></span></div><div class="pc-scale"><span>Lower prices</span><span>Middle</span><span>Higher prices</span></div>'+
+      '<dl class="v-facts"><div><dt>This price / sq ft</dt><dd>'+aed(psf)+'</dd></div><div><dt>Typical / sq ft</dt><dd>'+aed(q.med)+'</dd></div><div><dt>Difference</dt><dd>'+(diff>=0?'+':'')+diff.toFixed(0)+'%</dd></div></dl>'+
+      '<p class="v-basis">For this size, similar homes sold between <b>'+short(q.p25*size)+'</b> and <b>'+short(q.p75*size)+'</b>, with a middle of '+aed(q.med*size)+'.'+
+      (r&&st.status==='ready'?' At this price, the typical rent of '+aed(r.med)+' a year would give a gross yield of about <b>'+(100*r.med/price).toFixed(1)+'%</b>.':'')+'</p>'+
+      '<p class="v-basis">Based on '+q.n+' registered sales of '+m.what+' in '+esc(a.label)+' between '+fd(D.period_sales[0])+' and '+fd(D.period_sales[1])+'.'+(m.exact?'':' There were too few exact matches, so the comparison is wider.')+'</p></div>';
+  }
+  calc();
+  var f=$('#v-form');
+  f.addEventListener('submit',function(e){
+    e.preventDefault();var note=$('#v-note'),btn=f.querySelector('button[type=submit]'),fdta=new FormData(f);
+    if((fdta.get('_gotcha')||'').trim())return;
+    var name=(fdta.get('name')||'').trim(),email=(fdta.get('email')||'').trim();
+    if(name.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){note.textContent='Please add your name and a valid email.';return}
+    var det=last?('Price check: '+last.type+', '+(last.beds==='Studio'?'studio':last.beds+' bedrooms')+', '+Math.round(last.size)+' sq ft, '+last.status+', '+last.area+'. Asking '+aed(last.price)+' ('+aed(last.psf)+'/sq ft vs typical '+aed(last.med)+'/sq ft): '+last.verdict+'.'):'Price check request.';
+    var msg=det+((fdta.get('message')||'').trim()?'\nListing / notes: '+fdta.get('message').trim():'');
+    btn.disabled=true;btn.textContent='Sending…';note.textContent='';
+    var mail=new FormData();mail.append('_subject','Price check from plotmark.ae');mail.append('name',name);mail.append('email',email);mail.append('phone',fdta.get('phone')||'');mail.append('interest',st.status==='offplan'?'Buying off-plan':'Buying a ready property');mail.append('message',msg);
+    var p1=fetch('https://formspree.io/f/xvkadeey',{method:'POST',body:mail,headers:{'Accept':'application/json'}}).then(function(r){return r.ok}).catch(function(){return false});
+    var p2=fetch(CRM_URL+'/rest/v1/rpc/submit_website_lead',{method:'POST',headers:{'Content-Type':'application/json','apikey':CRM_KEY,'Authorization':'Bearer '+CRM_KEY},
+      body:JSON.stringify({p_name:name,p_email:email,p_phone:fdta.get('phone')||null,p_interest:st.status==='offplan'?'Off-plan':'Buy',p_message:msg,p_page:location.pathname})}).then(function(r){return r.ok}).catch(function(){return false});
+    Promise.all([p1,p2]).then(function(r){
+      if(r[0]||r[1]){f.outerHTML='<div class="v-thanks"><b>Thank you.</b> We will check the building, recent comparable sales and the total cost, and email you a one-page deal sheet.</div>'}
+      else{btn.disabled=false;btn.textContent='Send me a deal sheet';note.textContent='Sorry, that did not send. Please email enquiries@plotmark.ae.'}
+    });
+  });
+})();
+'''
+
+def price_check_page(data):
+    title = 'Is This Dubai Property Price Fair? Check Against DLD Sales | Plotmark'
+    desc = 'Check any Dubai asking price against real Dubai Land Department sales of similar homes: price per sq ft, the normal range for its size, and the gross yield at that price.'
+    ld = [{"@context": "https://schema.org", "@type": "WebApplication", "name": "Plotmark price check", "url": "https://plotmark.ae/price-check/",
+           "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "description": desc, "isAccessibleForFree": True,
+           "provider": {"@id": "https://plotmark.ae/#agency"}, "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/"},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://plotmark.ae/"}, {"@type": "ListItem", "position": 2, "name": "Price check", "item": "https://plotmark.ae/price-check/"}]}]
+    top, bottom = shell(title, desc, 'https://plotmark.ae/price-check/', 'Is this Dubai property price fair? | Plotmark', ld, PCSS, None)
+    upd = f"Figures updated {dlong(data['generated_at'])}." if data and data.get('generated_at') else 'Figures refreshed weekly.'
+    vjson = json.dumps(data or None, separators=(',', ':')).replace('<', '\\u003c')
+    bed_btns = ''.join(f'<button type="button" data-v="{b}" aria-pressed="{"true" if b == "2" else "false"}">{b}</button>' for b in ['Studio', '1', '2', '3', '4', '5+'])
+    main_html = f'''<main id="top">
+<div class="wrap crumbs"><a href="/">Home</a> / Price check</div>
+<section class="m-hero" aria-labelledby="pc-title">
+  <div class="wrap">
+    <h1 class="eyebrow" id="pc-title">Dubai property price check</h1>
+    <p class="display">Is this price <span class="l">fair</span><span style="color:var(--saffron)">?</span></p>
+    <p class="lead">Asking prices are opinions. Transactions are evidence. Compare any listing with what similar homes actually sold for, from registered Dubai Land Department sales. {upd}</p>
+  </div>
+</section>
+<section class="block" style="padding-top:0" aria-label="Price check">
+  <div class="wrap v-grid">
+    <div class="v-card">
+      <h2>The property you're looking at</h2><p class="sub">Copy the details from the listing.</p>
+      <div class="vf">
+        <label class="full">Community<select id="v-area"><option value="">Loading…</option></select></label>
+        <div class="full"><span style="font-size:13px;font-weight:600">Type</span><div class="seg2" data-k="type" style="margin-top:6px"><button type="button" data-v="Apartment" aria-pressed="true">Apartment</button><button type="button" data-v="Villa" aria-pressed="false">Villa / townhouse</button></div></div>
+        <div class="full"><span style="font-size:13px;font-weight:600">Bedrooms</span><div class="seg2" data-k="beds" style="margin-top:6px">{bed_btns}</div></div>
+        <label>Size (sq ft)<input id="v-size" inputmode="numeric" placeholder="e.g. 1,250"></label>
+        <label>Asking price (AED)<input id="v-price" inputmode="numeric" placeholder="e.g. 2,400,000"></label>
+        <div class="full"><span style="font-size:13px;font-weight:600">Status</span><div class="seg2" data-k="status" style="margin-top:6px"><button type="button" data-v="ready" aria-pressed="true">Ready</button><button type="button" data-v="offplan" aria-pressed="false">Off-plan</button></div></div>
+      </div>
+    </div>
+    <div class="v-card" aria-live="polite">
+      <div id="v-out"><p class="v-empty">Enter the community, type, bedrooms, size and asking price to compare it with what similar homes actually sold for.</p></div>
+      <div class="v-lead">
+        <h3>Want the full picture before you offer?</h3>
+        <p>We check the building's own recent sales, service charges and total cost, and email you a one-page deal sheet.</p>
+        <form id="v-form" class="vf" novalidate>
+          <p hidden><label>Leave this empty<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
+          <label>Full name<input name="name" autocomplete="name" required></label>
+          <label>Email<input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
+          <label>Listing link or building (optional)<input name="message" placeholder="Paste the link or building name"></label>
+          <div class="full" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><button class="btn btn-ink" type="submit">Send me a deal sheet</button><span class="v-note" id="v-note" role="status"></span></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="block" style="padding-top:0" aria-labelledby="pm">
+  <div class="wrap">
+    <h2 id="pm" class="eyebrow" style="margin-bottom:14px">How the check works</h2>
+    <p class="method">We compare the asking price per square foot with registered sales of the same type and bedrooms in the same DLD area over the last 90 days (ready or off-plan), using the lower quarter, middle and upper quarter of prices per sq ft. Yields use Ejari rental contracts from the last 30 days. Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, refreshed weekly. Areas follow DLD names. This is general market information, not a formal valuation or investment advice. Selling instead? <a href="/valuation/">Value your property</a>.</p>
+  </div>
+</section>
+</main>
+<script type="application/json" id="vdata">{vjson}</script>
+<script>{PJS}</script>'''
+    os.makedirs('price-check', exist_ok=True)
+    open('price-check/index.html', 'w').write(top + main_html + bottom)
+    print('rendered price check page')
 
 if __name__ == '__main__':
     main()
