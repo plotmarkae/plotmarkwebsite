@@ -410,7 +410,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
   }
   function est(a,sz){
     var d=DET[a.slug],bn=(($('#v-bld')||{}).value||'').trim().toUpperCase(),pj=null,cm=curModel(a);
-    if(d&&d.projects&&bn){for(var p in d.projects){var e0=d.projects[p],pn=p.replace(/ \((Apartment|Villa)\)$/,'').toUpperCase();if(pn===bn&&e0.k===st.type&&e0.n>=3){pj={name:p.replace(/ \((Apartment|Villa)\)$/,''),e:e0};break}}}
+    if(d&&d.projects&&bn){for(var p in d.projects){var e0=d.projects[p],pn=p.replace(/ \((Apartment|Villa)\)$/,'').toUpperCase();if(pn===bn&&e0.k===st.type){var sub=e0.s&&e0.s[st.status],off=e0.off||0,use=(sub&&sub.n>=3)?sub:((e0.n>=3&&((st.status==='offplan'&&off>=0.8)||(st.status==='ready'&&off<=0.2)))?e0:null);if(use){pj={name:p.replace(/ \((Apartment|Villa)\)$/,''),e:use}}break}}}
     if(pj){var e=pj.e,b=cm?cm.m.b:0.88,mid=e.med*e.size*Math.pow(sz/e.size,b),w=Math.max(.05,Math.min(.25,Math.log(e.p75/Math.max(1,e.p25))/2));
       return {mid:mid,lo:mid*Math.exp(-w),hi:mid*Math.exp(w),how:'building',n:e.n,bld:pj.name,conf:e.n>=5?'high':'medium'}}
     if(cm){var m=cm.m,mid2=Math.exp(m.a+m.b*Math.log(sz));

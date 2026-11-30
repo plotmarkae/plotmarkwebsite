@@ -162,6 +162,14 @@ def projects(rows, min_n=3):
              'size': round(statistics.median([g['sqft'] for g in grp])),
              'off': round(sum(1 for g in grp if g['s'] == 'offplan') / len(grp), 2)}
         if dates: e['last'] = max(dates).isoformat()
+        bys = {}
+        for st in ('ready', 'offplan'):
+            sub = [g for g in grp if g['s'] == st]
+            if len(sub) >= min_n:
+                sp = [g['psf'] for g in sub]
+                bys[st] = {'n': len(sub), 'med': round(statistics.median(sp)), 'p25': round(quantile(sp, .25)), 'p75': round(quantile(sp, .75)),
+                           'size': round(statistics.median([g['sqft'] for g in sub]))}
+        if bys: e['s'] = bys
         key = proj if proj not in out[area] else f'{proj} ({k})'
         out[area][key] = e
     return out
@@ -173,11 +181,21 @@ def pick_model(ms, k, b, s):
     return None, None
 
 
+def project_for(pj, k, status):
+    """The building's figures for this home type and status: its own ready / off-plan sales, or all of them if nearly all share that status."""
+    if not pj or pj['k'] != k: return None
+    s = (pj.get('s') or {}).get(status)
+    if s and s['n'] >= 3: return s
+    share = pj.get('off', 0)
+    if pj['n'] >= 3 and ((status == 'offplan' and share >= 0.8) or (status == 'ready' and share <= 0.2)): return pj
+    return None
+
+
 def estimate(area_models, area_projects, r, b_fallback=B_DEFAULT):
     """Estimate one sale from the evidence available (used by the back-test; mirrors the page's logic)."""
-    pj = area_projects.get(r['proj']) if r['proj'] else None
+    pj = project_for(area_projects.get(r['proj']) if r['proj'] else None, r['k'], r['s'])
     key, m = pick_model(area_models, r['k'], r['b'], r['s'])
-    if pj and pj['k'] == r['k'] and pj['n'] >= 3:
+    if pj:
         bb = m['b'] if m else b_fallback
         mid = pj['med'] * pj['size'] * (r['sqft'] / pj['size']) ** bb
         w = max(0.05, min(0.25, math.log(pj['p75'] / pj['p25']) / 2)) if pj['p25'] else 0.1
