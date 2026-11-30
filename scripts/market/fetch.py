@@ -103,10 +103,13 @@ def valuation(sales, rents, period):
         return k
     from collections import Counter, defaultdict
     idnames = defaultdict(Counter)   # DLD AREA_ID -> sales area keys seen with it
+    projnames = defaultdict(Counter)  # building / project name -> sales area keys (rents use legal area names)
     for x in sales:
         area = akey(x)
         aid = str(x.get('AREA_ID') or '').strip()
         if area and aid and aid not in ('0', 'None'): idnames[aid][area] += 1
+        pj = ' '.join((x.get('PROJECT_EN') or '').split()).upper()
+        if area and pj: projnames[pj][area] += 1
         k, b = kind(x), beds(x)
         a = x.get('ACTUAL_AREA') or x.get('PROCEDURE_AREA') or 0
         v = x.get('TRANS_VALUE') or 0
@@ -120,13 +123,17 @@ def valuation(sales, rents, period):
                 groups.setdefault((area, k, bb, ss), []).append((psf, sqft, v))
     # an AREA_ID is trusted only when the sales data use it for one area
     ids = {aid: c.most_common(1)[0][0] for aid, c in idnames.items() if c.most_common(1)[0][1] >= 0.9 * sum(c.values())}
-    by_name = by_id = 0
+    projs = {pj: c.most_common(1)[0][0] for pj, c in projnames.items() if c.most_common(1)[0][1] >= 0.9 * sum(c.values())}
+    by_name = by_id = by_proj = 0
     for x in rents:
         area = ' '.join((x.get('AREA_EN') or '').split()).upper()
         if area in totals: by_name += 1
         else:
-            area = ids.get(str(x.get('AREA_ID') or '').strip())
-            if area: by_id += 1
+            area = projs.get(' '.join((x.get('PROJECT_EN') or '').split()).upper())
+            if area: by_proj += 1
+            else:
+                area = ids.get(str(x.get('AREA_ID') or '').strip())
+                if area: by_id += 1
         k, b = kind(x), beds(x)
         amt = x.get('ANNUAL_AMOUNT') or 0
         if not area or not k or amt < 5000 or amt > 5000000: continue
@@ -151,7 +158,7 @@ def valuation(sales, rents, period):
             areas[area]['r'][f'{k}|{b}'] = e
     out = sorted((a for a in areas.values() if a['sales'] >= 10), key=lambda a: -a['sales'])
     try:
-        print('rents joined: by name', by_name, '| by area id', by_id, '| of', len(rents), '| areas with rents:', sum(1 for a in out if a['r']),
+        print('rents joined: by name', by_name, '| by project', by_proj, '| by area id', by_id, '| of', len(rents), '| areas with rents:', sum(1 for a in out if a['r']),
               '| with apartment rent psf:', sum(1 for a in out if 'psf' in a['r'].get('Apartment|any', {})), flush=True)
     except Exception:
         pass

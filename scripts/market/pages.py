@@ -480,7 +480,7 @@ def pulse_facts(weeks, i):
     return {
         'w': w, 'prev': prev,
         'most': sorted(areas, key=lambda a: -a['sales'])[:5],
-        'yields': sorted([a for a in areas if a['y1'] and 2 <= a['y1'] <= 15], key=lambda a: -a['y1'])[:5],
+        'yields': sorted([a for a in areas if a['y1'] and 2 <= a['y1'] <= 15 and a['sales'] >= 30], key=lambda a: -a['y1'])[:5],
         'cheap': sorted(active, key=lambda a: a['psf'])[:5],
         'pricey': sorted(active, key=lambda a: -a['psf'])[:5],
     }
