@@ -14,7 +14,7 @@ jobs:
           echo "headers:"; curl -sI https://plotmark.ae/ | grep -iE '^(server|cache-control|content-encoding|strict-transport|x-|last-modified)' || true
           echo "gzip size of home:"; curl -s -H 'Accept-Encoding: gzip' -o /tmp/h.gz -w '%{size_download}\n' https://plotmark.ae/valuation/
           echo "TLS:"; echo | openssl s_client -servername plotmark.ae -connect plotmark.ae:443 2>/dev/null | openssl x509 -noout -subject -issuer -enddate
-          echo "DNS:"; dig +short plotmark.ae A; dig +short www.plotmark.ae; dig +short plotmark.ae MX; dig +short plotmark.ae TXT
+          echo "DNS:"; dig +short plotmark.ae A; dig +short www.plotmark.ae; dig +short plotmark.ae MX; dig +short plotmark.ae TXT; echo "DMARC:"; dig +short _dmarc.plotmark.ae TXT; echo "DKIM:"; dig +short selector1._domainkey.plotmark.ae CNAME; dig +short selector2._domainkey.plotmark.ae CNAME; echo "CAA:"; dig +short plotmark.ae CAA
       - name: Formspree form
         run: curl -s -o /dev/null -w 'formspree GET %{http_code}\n' https://formspree.io/f/xvkadeey
       - name: CRM (Supabase) - checks the lead function exists without creating a lead
