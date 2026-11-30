@@ -507,7 +507,7 @@ def takes(F, lang):
             out.append(T('t_wow_up' if c > 0 else 't_wow_down', psf=aed(d['median_psf_units']), pct=f'{abs(c):.1f}'))
     else:
         out.append(T('t_first'))
-    months = [m for m in (F['w'].get('months') or []) if not m.get('partial')]
+    months = [m for m in (F['w'].get('months') or []) if not m.get('partial') and m['month'] < F['w']['date'][:7]]  # skip the unfinished current month
     if len(months) >= 2 and months[-2]['sales']:
         c = pct_change(months[-1]['sales'], months[-2]['sales'])
         mname = lambda m: t(lang, 'months')[int(m['month'][5:7]) - 1]

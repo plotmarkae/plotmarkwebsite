@@ -427,7 +427,7 @@ def homepage(data, weeks=None):
     s = open('index.html').read()
     if '<!--PULSE-->' not in s: return
     d = data['dubai']; months = data.get('months') or []
-    full = [m for m in months if not m.get('partial')]
+    full = [m for m in months if not m.get('partial') and m['month'] < data['generated_at'][:7]]
     chg = ''
     if len(full) >= 2 and full[-2]['sales']:
         pc = 100 * (full[-1]['sales'] - full[-2]['sales']) / full[-2]['sales']

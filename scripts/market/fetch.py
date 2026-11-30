@@ -101,8 +101,10 @@ def valuation(sales, rents, period):
         k = raw.upper()
         if k not in names or (names[k].isupper() and not raw.isupper()): names[k] = raw
         return k
+    ids = {}   # DLD AREA_ID -> sales area key; rental records often use older area names
     for x in sales:
         area = akey(x)
+        if area and x.get('AREA_ID') is not None: ids.setdefault(str(x.get('AREA_ID')), area)
         k, b = kind(x), beds(x)
         a = x.get('ACTUAL_AREA') or x.get('PROCEDURE_AREA') or 0
         v = x.get('TRANS_VALUE') or 0
@@ -114,8 +116,12 @@ def valuation(sales, rents, period):
         for bb in (b or 'any', 'any') if b else ('any',):
             for ss in (st, 'all'):
                 groups.setdefault((area, k, bb, ss), []).append((psf, sqft, v))
+    matched = 0
     for x in rents:
-        area = akey(x); k, b = kind(x), beds(x)
+        area = ids.get(str(x.get('AREA_ID'))) if x.get('AREA_ID') is not None else None
+        if area: matched += 1
+        else: area = ' '.join((x.get('AREA_EN') or '').split()).upper()
+        k, b = kind(x), beds(x)
         amt = x.get('ANNUAL_AMOUNT') or 0
         if not area or not k or amt < 5000 or amt > 5000000: continue
         for bb in (b, 'any') if b else ('any',):
@@ -133,6 +139,13 @@ def valuation(sales, rents, period):
         if area in areas and len(amts) >= 5:
             areas[area]['r'][f'{k}|{b}'] = {'n': len(amts), 'med': round(statistics.median(amts))}
     out = sorted((a for a in areas.values() if a['sales'] >= 10), key=lambda a: -a['sales'])
+    try:
+        from collections import Counter
+        print('rents matched to sales areas by AREA_ID:', matched, 'of', len(rents), '| areas with rents:', sum(1 for a in out if a['r']), flush=True)
+        print('rent ROOMS sample:', Counter(str(x.get('ROOMS')) for x in rents[:3000]).most_common(8), flush=True)
+        print('rent types sample:', Counter((x.get('PROP_TYPE_EN'), x.get('PROP_SUB_TYPE_EN'), x.get('USAGE_EN')) for x in rents[:3000]).most_common(6), flush=True)
+    except Exception:
+        pass
     return {'generated_at': dt.datetime.utcnow().replace(microsecond=0).isoformat() + 'Z',
             'source': 'Dubai Land Department open data', 'period_sales': period[0], 'period_rents': period[1], 'areas': out}
 
