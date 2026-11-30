@@ -2,6 +2,50 @@
 Data comes from this pipeline's fetch job if it ran, otherwise from the live site's last data.json."""
 import json, os, re, html, urllib.request, datetime as dt
 
+def market_faq(data, p1, p2):
+    """Questions people (and AI assistants) ask, answered from this week's figures."""
+    d = data.get('dubai') or {}
+    qa = []
+    if d.get('sales_count'):
+        qa.append(('How many properties were sold in Dubai in the last 90 days?',
+                   f"{d['sales_count']:,} sales were registered with the Dubai Land Department between {p1}, worth about AED {d['sales_value'] / 1e9:.1f} billion."))
+    if d.get('median_psf_units'):
+        cs = [c for c in data.get('communities') or [] if c.get('median_psf')]
+        rng = ''
+        if len(cs) >= 2:
+            lo, hi = min(cs, key=lambda c: c['median_psf']), max(cs, key=lambda c: c['median_psf'])
+            rng = f" Among the communities Plotmark covers, the median ranged from AED {lo['median_psf']:,} in {lo['name']} to AED {hi['median_psf']:,} in {hi['name']}."
+        qa.append(('What is the average price per square foot in Dubai?',
+                   f"The median price of apartments sold between {p1} was AED {d['median_psf_units']:,} per sq ft, based on registered sales.{rng}"))
+    if d.get('offplan_share') is not None:
+        qa.append(('What share of Dubai property sales are off-plan?',
+                   f"{d['offplan_share']}% of the sales registered between {p1} were off-plan (homes bought before completion); the rest were ready homes."))
+    if d.get('median_rent_flats'):
+        qa.append(('What is the average rent for a flat in Dubai?',
+                   f"The median annual rent in new and renewed Ejari contracts for flats registered between {p2} was AED {d['median_rent_flats']:,}. Rents differ a lot by community and size; the rent check at plotmark.ae/rent-check/ compares a specific home."))
+    full = [m for m in data.get('months') or [] if not m.get('partial') and m['month'] < data.get('generated_at', '')[:7]]
+    if len(full) >= 2:
+        a, b = full[-2], full[-1]
+        ch = round(100 * (b['sales'] / a['sales'] - 1))
+        name = dt.date.fromisoformat(b['month'] + '-01').strftime('%B %Y')
+        prev = dt.date.fromisoformat(a['month'] + '-01').strftime('%B')
+        qa.append((f'How many property sales were registered in Dubai in {name}?',
+                   f"{b['sales']:,} sales were registered in {name}, {abs(ch)}% {'more' if ch >= 0 else 'fewer'} than in {prev} ({a['sales']:,})."))
+    qa.append(('Where do these figures come from?',
+               'From the Dubai Land Department open data on registered sales and Ejari rental contracts. Plotmark refreshes them every Monday; medians are shown only where there are at least 10 records.'))
+    if not qa: return None
+    items = ''.join(f'<details class="mfaq"><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>' for q, a in qa)
+    sec = f'''
+<section class="block" style="padding-top:0" aria-labelledby="mfaq">
+  <div class="wrap">
+    <h2 id="mfaq" class="eyebrow" style="margin-bottom:14px">Questions about the Dubai market</h2>
+    <div class="mfaq-list">{items}</div>
+  </div>
+</section>'''
+    ldq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]}
+    return sec, ldq
+
+
 def mark_partial(data):
     cur = (data or {}).get('generated_at', '')[:7]
     for m in (data or {}).get('months') or []:
@@ -161,6 +205,10 @@ def main():
   </div>
 </section>'''
         status = f'Updated {upd}. Refreshed every week from Dubai Land Department open data.'
+        faq = market_faq(data, p1, p2)
+        if faq:
+            content += faq[0]
+            ld.append(faq[1])
     else:
         ld = []; content = '<section class="block" style="padding-top:0"><div class="wrap"><div class="chart-card"><h2>Market data is being updated.</h2><p class="sub">Please check back shortly.</p></div></div></section>'
         status = 'Refreshed every week from Dubai Land Department open data.'
@@ -172,6 +220,7 @@ def main():
     head = re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="Dubai property market trends, updated weekly | Plotmark">', head)
     head = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{html.escape(desc)}">', head)
     head = re.sub(r'<script type="application/ld\+json">.*?</script>\n', '', head, flags=re.S)
+    style = style.replace('</style>', '.mfaq-list{display:grid;gap:10px}.mfaq{background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:16px;padding:16px 20px}.mfaq summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none}.mfaq summary::-webkit-details-marker{display:none}.mfaq summary::after{content:"+";float:right;color:var(--saffron);font-weight:400}.mfaq[open] summary::after{content:"–"}.mfaq p{margin:10px 0 0;color:var(--muted);line-height:1.65}</style>')
     head = re.sub(r'<style>.*?</style>', lambda m: style, head, flags=re.S)
     head = head.replace('<link rel="preconnect" href="https://fonts.googleapis.com">', ldt + '<link rel="preconnect" href="https://fonts.googleapis.com">', 1)
 
@@ -197,6 +246,7 @@ def main():
 </main>'''
     page = head + '</head>\n<body>\n\n' + defs + topbar + '\n' + header + '\n\n' + main_html + '\n\n' + footer + '\n\n' + menu_js + '\n</body>\n</html>\n'
     os.makedirs('market', exist_ok=True)
+    if 'advisor.js' not in page: page = page.replace('</body>', '<script src="/advisor.js" defer></script>\n</body>', 1)
     open('market/index.html', 'w').write(page)
     if data: json.dump(data, open('market/data.json', 'w'))
     print('rendered market page from', state, 'data')
@@ -206,6 +256,7 @@ def main():
         os.makedirs('valuation', exist_ok=True)
         if vdata and not vdata.get('fallback'): json.dump(vdata, open('valuation/data.json', 'w'), separators=(',', ':'))
         print('valuation data:', vstate)
+        publish_area_files(vdata, vstate)
     except Exception as e:
         print('valuation data skipped:', e)
     weeks = []
@@ -234,7 +285,7 @@ STATIC_PAGES = [('/', None), ('/mortgages/', '2026-11-30'), ('/insights/', '2026
                [(p, None) for p in ('/dubai-marina/', '/palm-jumeirah/', '/jumeirah-village-circle/', '/dubai-hills-estate/',
                                     '/downtown-dubai/', '/business-bay/', '/dubai-creek-harbour/', '/dubai-south/')]
 LANG_SETS = {'/': {'en': '/', 'ar': '/ar/', 'ru': '/ru/', 'zh-Hans': '/zh/'}}
-for _p in ('valuation', 'price-check', 'market-pulse'):
+for _p in ('valuation', 'price-check', 'rent-check', 'market-pulse'):
     LANG_SETS[f'/{_p}/'] = {'en': f'/{_p}/', 'ar': f'/ar/{_p}/', 'ru': f'/ru/{_p}/', 'zh-Hans': f'/zh/{_p}/'}
 
 
@@ -397,6 +448,26 @@ VJS = r'''
 })();
 '''
 
+def publish_area_files(vdata, vstate):
+    """Per-area buildings and recent sales (valuation/areas/<slug>.json): from this run's fetch, else copied from the live site."""
+    import shutil
+    os.makedirs('valuation/areas', exist_ok=True)
+    if vstate == 'fresh' and os.path.isdir('market-data/areas'):
+        n = 0
+        for fn in os.listdir('market-data/areas'):
+            shutil.copy(os.path.join('market-data/areas', fn), os.path.join('valuation/areas', fn)); n += 1
+        print('area files from this run:', n); return
+    n = 0
+    for a in (vdata or {}).get('areas', []):
+        if not a.get('slug'): continue
+        try:
+            with urllib.request.urlopen(f"https://plotmark.ae/valuation/areas/{a['slug']}.json", timeout=20) as f:
+                open(f"valuation/areas/{a['slug']}.json", 'wb').write(f.read()); n += 1
+        except Exception:
+            pass
+    print('area files copied from the live site:', n)
+
+
 def load_valuation(market):
     if os.path.exists('market-data/valuation.json'):
         return json.load(open('market-data/valuation.json')), 'fresh'
@@ -546,7 +617,7 @@ def homepage(data, weeks=None):
         </dl>
         <div class="pulse-chart"><span class="lbl">Sales by month</span>{chg}{spark(months)}</div>
       </div>
-      {take}<div class="pulse-links"><a href="/market-pulse/">This week's Market Pulse →</a><a href="/price-check/">Is this price fair? →</a><a href="/valuation/">What is your home worth? →</a><a href="/market/">Prices by community →</a></div>
+      {take}<div class="pulse-links"><a href="/market-pulse/">This week's Market Pulse →</a><a href="/price-check/">Is this price fair? →</a><a href="/rent-check/">Is your rent fair? →</a><a href="/valuation/">What is your home worth? →</a><a href="/market/">Prices by community →</a></div>
     </div>
   </div>
 </section>

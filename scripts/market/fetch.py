@@ -92,8 +92,11 @@ def quart(v):
     q = statistics.quantiles(v, n=4)
     return round(q[0]), round(statistics.median(v)), round(q[2])
 
-def valuation(sales, rents, period):
-    groups, rgroups, totals, names = {}, {}, {}, {}
+def valuation(sales, rents, period, ytd=None):
+    """Valuation figures per area. `sales` = last 90 days; `ytd` = all sales this year (for quiet areas and buildings)."""
+    import model
+    from collections import Counter, defaultdict
+    names = {}
     def akey(x):
         # DLD spells some areas two ways ('Business Bay' / 'BUSINESS BAY'): merge them, keep the nicer spelling
         raw = ' '.join((x.get('AREA_EN') or '').split())
@@ -102,70 +105,107 @@ def valuation(sales, rents, period):
         k = raw.upper()
         if k not in names or (names[k].isupper() and not raw.isupper()): names[k] = raw
         return k
-    from collections import Counter, defaultdict
-    idnames = defaultdict(Counter)   # DLD AREA_ID -> sales area keys seen with it
-    projnames = defaultdict(Counter)  # building / project name -> sales area keys (rents use legal area names)
-    for x in sales:
+    rows90 = model.clean(sales, akey, kind, beds)
+    rowsy = model.clean(ytd, akey, kind, beds) if ytd else rows90
+    n90 = Counter(r['area'] for r in rows90)
+    ny = Counter(r['area'] for r in rowsy)
+    # quiet areas (under 10 sales in 90 days) use every sale since January instead
+    quiet = {a for a, n in ny.items() if n90.get(a, 0) < 10 and n >= 10}
+    rows = [r for r in rows90 if r['area'] not in quiet] + [r for r in rowsy if r['area'] in quiet]
+    print('areas: 90-day', sum(1 for a, n in n90.items() if n >= 10), '| quiet areas using sales since January:', len(quiet), flush=True)
+
+    idnames, projnames = defaultdict(Counter), defaultdict(Counter)
+    for x in (ytd or sales):
         area = akey(x)
         aid = str(x.get('AREA_ID') or '').strip()
         if area and aid and aid not in ('0', 'None'): idnames[aid][area] += 1
         pj = ' '.join((x.get('PROJECT_EN') or '').split()).upper()
         if area and pj: projnames[pj][area] += 1
-        k, b = kind(x), beds(x)
-        a = x.get('ACTUAL_AREA') or x.get('PROCEDURE_AREA') or 0
-        v = x.get('TRANS_VALUE') or 0
-        if not area or not k or not a or a < 15 or v < 100000: continue
-        sqft = a * SQM_TO_SQFT; psf = v / sqft
-        if psf < 150 or psf > 20000: continue
-        st = 'offplan' if x.get('IS_OFFPLAN') == 1 else 'ready'
-        totals[area] = totals.get(area, 0) + 1
-        for bb in (b or 'any', 'any') if b else ('any',):
-            for ss in (st, 'all'):
-                groups.setdefault((area, k, bb, ss), []).append((psf, sqft, v))
-    # an AREA_ID is trusted only when the sales data use it for one area
     ids = {aid: c.most_common(1)[0][0] for aid, c in idnames.items() if c.most_common(1)[0][1] >= 0.9 * sum(c.values())}
     projs = {pj: c.most_common(1)[0][0] for pj, c in projnames.items() if c.most_common(1)[0][1] >= 0.9 * sum(c.values())}
-    by_name = by_id = by_proj = 0
+
+    # price-per-sq-ft groups (kept for the pages that show quartiles)
+    groups = defaultdict(list)
+    for r in rows:
+        for bb in ({r['b'], 'any'}):
+            for ss in (r['s'], 'all'):
+                groups[(r['area'], r['k'], bb, ss)].append(r)
+
+    # rents: join to sales areas by name, then building, then area id; otherwise keep the rental area's own name
+    rgroups, rrows = defaultdict(list), []
+    by_name = by_id = by_proj = own = 0
     for x in rents:
-        area = ' '.join((x.get('AREA_EN') or '').split())
-        area = (LOOKUP.get(area.lower()) or area).upper()
-        if area in totals: by_name += 1
+        raw = ' '.join((x.get('AREA_EN') or '').split())
+        area = (LOOKUP.get(raw.lower()) or raw).upper()
+        if area in ny: by_name += 1
         else:
-            area = projs.get(' '.join((x.get('PROJECT_EN') or '').split()).upper())
-            if area: by_proj += 1
+            a2 = projs.get(' '.join((x.get('PROJECT_EN') or '').split()).upper()) or ids.get(str(x.get('AREA_ID') or '').strip())
+            if a2: area = a2; by_proj += 1
             else:
-                area = ids.get(str(x.get('AREA_ID') or '').strip())
-                if area: by_id += 1
+                own += 1
+                if area and (area not in names or (names[area].isupper() and not raw.isupper())): names[area] = LOOKUP.get(raw.lower()) or raw
         k, b = kind(x), beds(x)
         amt = x.get('ANNUAL_AMOUNT') or 0
         if not area or not k or amt < 5000 or amt > 5000000: continue
         sz = (x.get('ACTUAL_AREA') or 0) * SQM_TO_SQFT
         rpsf = amt / sz if sz >= 150 and 10 <= amt / sz <= 1000 else None   # annual rent per sq ft
         for bb in (b, 'any') if b else ('any',):
-            rgroups.setdefault((area, k, bb), []).append((amt, rpsf))
+            rgroups[(area, k, bb)].append((amt, rpsf))
+        if rpsf: rrows.append({'area': area, 'k': k, 'b': b or 'any', 'sqft': sz, 'price': amt})
+    rcount = Counter(r['area'] for r in rrows)
+
+    ms, rms = model.models(rows), model.rent_models(rrows)
+    pjs, cps, fh = model.projects(rowsy), model.comps(rows), model.freehold(rowsy)
+    accuracy = model.backtest(rows90)
+
     areas = {}
-    for (area, k, b, st), rows in groups.items():
-        if len(rows) < 5: continue
-        q = quart([r[0] for r in rows])
+    def area_entry(area):
+        return areas.setdefault(area, {'name': names.get(area, area), 'label': label(names.get(area, area)), 'sales': ny.get(area, 0) if area in quiet else n90.get(area, 0), 'g': {}, 'r': {}})
+    for (area, k, b, st), grp in groups.items():
+        if len(grp) < 5: continue
+        ps = [r['psf'] for r in grp]
+        q = quart(ps)
         if not q: continue
-        g = areas.setdefault(area, {'name': names.get(area, area), 'label': label(names.get(area, area)), 'sales': totals.get(area, 0), 'g': {}, 'r': {}})
-        g['g'][f'{k}|{b}|{st}'] = {'n': len(rows), 'p25': q[0], 'med': q[1], 'p75': q[2],
-                                   'size': round(statistics.median([r[1] for r in rows])),
-                                   'price': round(statistics.median([r[2] for r in rows]))}
-    for (area, k, b), rows in rgroups.items():
-        if area in areas and len(rows) >= 5:
-            e = {'n': len(rows), 'med': round(statistics.median([r[0] for r in rows]))}
-            ps = [r[1] for r in rows if r[1]]
-            if len(ps) >= 5: e['psf'] = round(statistics.median(ps), 1)
-            areas[area]['r'][f'{k}|{b}'] = e
-    out = sorted((a for a in areas.values() if a['sales'] >= 10), key=lambda a: -a['sales'])
+        area_entry(area)['g'][f'{k}|{b}|{st}'] = {'n': len(grp), 'p25': q[0], 'med': q[1], 'p75': q[2],
+                                                  'size': round(statistics.median([r['sqft'] for r in grp])),
+                                                  'price': round(statistics.median([r['price'] for r in grp]))}
+    for (area, k, b), rr in rgroups.items():
+        if len(rr) < 5: continue
+        if area not in areas and rcount.get(area, 0) < 15: continue
+        e = {'n': len(rr), 'med': round(statistics.median([r[0] for r in rr]))}
+        ps = [r[1] for r in rr if r[1]]
+        if len(ps) >= 5: e['psf'] = round(statistics.median(ps), 1)
+        area_entry(area)['r'][f'{k}|{b}'] = e
+    detail = {}
+    for area, a in areas.items():
+        if ms.get(area): a['m'] = ms[area]
+        if rms.get(area): a['rm'] = rms[area]
+        if fh.get(area): a['fh'] = fh[area]
+        if area in quiet: a['w'] = 'ytd'
+        if not a['g']: a['ro'] = 1            # rental figures only
+        a['slug'] = slug(a['name'])
+        detail[a['slug']] = {'projects': pjs.get(area, {}), 'comps': cps.get(area, [])}
+        if pjs.get(area): a['np'] = len(pjs[area])
+    out = sorted((a for a in areas.values() if a['sales'] >= 10 or a.get('ro')), key=lambda a: (-a['sales'], -sum(v['n'] for v in a['r'].values())))
+    keep = {a['slug'] for a in out}
     try:
-        print('rents joined: by name', by_name, '| by project', by_proj, '| by area id', by_id, '| of', len(rents), '| areas with rents:', sum(1 for a in out if a['r']),
-              '| with apartment rent psf:', sum(1 for a in out if 'psf' in a['r'].get('Apartment|any', {})), flush=True)
+        print('rents joined: by name', by_name, '| by building or id', by_proj, '| own rental area', own, '| of', len(rents),
+              '| areas:', len(out), '| rental-only areas:', sum(1 for a in out if a.get('ro')), '| with size curves:', sum(1 for a in out if a.get('m')),
+              '| buildings with 3+ sales:', sum(len(v) for v in pjs.values()), flush=True)
+        print('freehold tags:', Counter(a.get('fh', '?') for a in out), flush=True)
     except Exception:
         pass
-    return {'generated_at': dt.datetime.utcnow().replace(microsecond=0).isoformat() + 'Z',
-            'source': 'Dubai Land Department open data', 'period_sales': period[0], 'period_rents': period[1], 'areas': out}
+    ysince = min((r['date'] for r in rowsy if r['date']), default=None)
+    res = {'generated_at': dt.datetime.utcnow().replace(microsecond=0).isoformat() + 'Z',
+           'source': 'Dubai Land Department open data', 'period_sales': period[0], 'period_rents': period[1],
+           'period_ytd': [ysince.isoformat() if ysince else period[0][0], period[0][1]],
+           'accuracy': accuracy, 'areas': out}
+    res['_detail'] = {k: v for k, v in detail.items() if k in keep}
+    return res
+
+def slug(name):
+    import re as _re
+    return _re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
 
 def label(area):
     c = LOOKUP.get(area.lower())
@@ -223,9 +263,17 @@ def main():
                        'offplan': offc if 0 < offc < allc else None, 'partial': t >= today})
     out['months'] = months
 
-    # 2) sales detail, last 90 days (within the current year, which is all DLD serves)
+    # 2) sales detail: every sale this year (all DLD serves); the last 90 days are taken from it
     f90 = max(today - dt.timedelta(days=90), dt.date(year, 1, 1))
-    sales = fetch_all('transactions', tx_body, f90, today)
+    import model
+    ytd = fetch_all('transactions', tx_body, dt.date(year, 1, 1), today, max_pages=60)
+    dated = [(model.parse_date(x.get('INSTANCE_DATE')), x) for x in ytd]
+    ok_dates = sum(1 for d, _ in dated if d)
+    print('year-to-date sales:', len(ytd), '| with a readable date:', ok_dates, '| sample date:', ytd[0].get('INSTANCE_DATE') if ytd else None, flush=True)
+    if ytd and ok_dates >= 0.95 * len(ytd):
+        sales = [x for d, x in dated if d and d >= f90]
+    else:
+        sales = fetch_all('transactions', tx_body, f90, today)
     # 3) rents, last 30 days
     f30 = max(today - dt.timedelta(days=30), dt.date(year, 1, 1))
     rents = fetch_all('rents', rent_body, f30, today + dt.timedelta(days=1), max_pages=30)
@@ -263,8 +311,13 @@ def main():
     try:
         if sales: print('sale record fields:', sorted(sales[0].keys()), flush=True)
         if rents: print('rent record fields:', sorted(rents[0].keys()), flush=True)
-        val = valuation(sales, rents, ([f90.isoformat(), today.isoformat()], [f30.isoformat(), today.isoformat()]))
+        val = valuation(sales, rents, ([f90.isoformat(), today.isoformat()], [f30.isoformat(), today.isoformat()]), ytd=ytd)
+        detail = val.pop('_detail', {})
         json.dump(val, open('market-data/valuation.json', 'w'), separators=(',', ':'))
+        os.makedirs('market-data/areas', exist_ok=True)
+        for k, v in detail.items():
+            json.dump(v, open(f'market-data/areas/{k}.json', 'w'), separators=(',', ':'))
+        print('area detail files:', len(detail), flush=True)
         print('valuation areas:', len(val['areas']), flush=True)
     except Exception as e:
         print('valuation stats skipped:', e, flush=True)

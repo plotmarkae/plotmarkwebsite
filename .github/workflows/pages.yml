@@ -73,3 +73,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Tell Bing / IndexNow (used by ChatGPT search and Copilot) which pages changed
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping IndexNow with every page in the sitemap
+        run: |
+          sleep 30
+          URLS=$(curl -s https://plotmark.ae/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | head -1000 | python3 -c 'import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          curl -s -o /dev/null -w 'IndexNow %{http_code}\n' -X POST https://api.indexnow.org/IndexNow -H 'Content-Type: application/json; charset=utf-8' \
+            -d "{\"host\":\"plotmark.ae\",\"key\":\"76503890f219adc1e8876593295f3c52\",\"keyLocation\":\"https://plotmark.ae/76503890f219adc1e8876593295f3c52.txt\",\"urlList\":$URLS}" || true
