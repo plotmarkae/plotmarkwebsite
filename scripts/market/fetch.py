@@ -98,6 +98,7 @@ def valuation(sales, rents, period):
         # DLD spells some areas two ways ('Business Bay' / 'BUSINESS BAY'): merge them, keep the nicer spelling
         raw = ' '.join((x.get('AREA_EN') or '').split())
         if not raw: return ''
+        if raw.lower() in LOOKUP: raw = LOOKUP[raw.lower()]   # e.g. Marsa Dubai + DUBAI MARINA -> Dubai Marina
         k = raw.upper()
         if k not in names or (names[k].isupper() and not raw.isupper()): names[k] = raw
         return k
@@ -126,7 +127,8 @@ def valuation(sales, rents, period):
     projs = {pj: c.most_common(1)[0][0] for pj, c in projnames.items() if c.most_common(1)[0][1] >= 0.9 * sum(c.values())}
     by_name = by_id = by_proj = 0
     for x in rents:
-        area = ' '.join((x.get('AREA_EN') or '').split()).upper()
+        area = ' '.join((x.get('AREA_EN') or '').split())
+        area = (LOOKUP.get(area.lower()) or area).upper()
         if area in totals: by_name += 1
         else:
             area = projs.get(' '.join((x.get('PROJECT_EN') or '').split()).upper())
@@ -218,7 +220,7 @@ def main():
         allc = count('transactions', tx_body(f, t, 1, 0))
         offc = count('transactions', tx_body(f, t, 1, 0, offplan='1'))
         months.append({'month': f.strftime('%Y-%m'), 'label': f.strftime('%b'), 'sales': allc,
-                       'offplan': offc if 0 < offc < allc else None, 'partial': t < (dt.date(year, m + 1, 1) - dt.timedelta(days=1) if m < 12 else dt.date(year, 12, 31))})
+                       'offplan': offc if 0 < offc < allc else None, 'partial': t >= today})
     out['months'] = months
 
     # 2) sales detail, last 90 days (within the current year, which is all DLD serves)
@@ -233,7 +235,7 @@ def main():
         v = x.get('TRANS_VALUE') or 0
         return v / (a * SQM_TO_SQFT) if a and a > 15 and v > 100000 else None
 
-    units = [x for x in sales if (x.get('PROP_TYPE_EN') or '').lower() == 'unit']
+    units = [x for x in sales if kind(x) == 'Apartment']   # residential flats only (no offices or shops)
     out['dubai'] = {
         'period_sales': [f90.isoformat(), today.isoformat()],
         'sales_count': len(sales),
@@ -247,7 +249,7 @@ def main():
     comm = []
     for c in COMMUNITIES:
         s = [x for x in sales if LOOKUP.get((x.get('AREA_EN') or '').strip().lower()) == c]
-        u = [x for x in s if (x.get('PROP_TYPE_EN') or '').lower() == 'unit']
+        u = [x for x in s if kind(x) == 'Apartment']
         r = [x for x in rents if LOOKUP.get((x.get('AREA_EN') or '').strip().lower()) == c]
         rf = [x['ANNUAL_AMOUNT'] for x in r if (x.get('PROP_SUB_TYPE_EN') or '').lower() == 'flat' and (x.get('ANNUAL_AMOUNT') or 0) > 5000]
         comm.append({'name': c, 'sales': len(s),

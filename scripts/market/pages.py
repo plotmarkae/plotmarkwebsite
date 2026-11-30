@@ -191,7 +191,7 @@ def shell(lang, page, title, desc, path, ld, extra_css='', og_title=None):
     head = head.replace('<link rel="preconnect" href="https://fonts.googleapis.com">', alts + ldt + fonts + '<link rel="preconnect" href="https://fonts.googleapis.com">', 1)
 
     topbar = (f'<div class="topbar">\n  <div class="wrap">\n    <span>{esc(t(lang, "topbar_legal"))}</span>\n'
-              f'    <span>{langs_bar(lang, page)} · <a href="mailto:enquiries@plotmark.ae">enquiries@plotmark.ae</a></span>\n  </div>\n</div>\n')
+              f'    <span>{langs_bar(lang, page)} · <a href="mailto:enquiries@plotmark.ae">enquiries@plotmark.ae</a> · {esc(t(lang, "address"))}</span>\n  </div>\n</div>\n')
     if lang == 'en':
         header = p['header'].replace(' aria-current="page"', '')
         if page in ('valuation',):
@@ -284,7 +284,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
       out.innerHTML='<div class="v-est"><p class="eyebrow">'+esc(T.estimated_value)+'</p><p class="range">'+short(lo)+' – '+short(hi)+'</p><p class="mid">'+esc(T.middle_range)+': <b>'+aed(mid)+'</b>'+(size>=150?'':f(T.for_typical,{size:Math.round(q.size).toLocaleString('en-US')}))+'</p>'+
         '<div class="v-bar" aria-hidden="true"><i></i></div><div class="v-scale"><span>'+esc(T.lower_q)+'</span><span>'+esc(T.upper_q)+'</span></div>'+
         '<dl class="v-facts"><div><dt>'+esc(T.price_psf)+'</dt><dd>'+aed(q.med)+'</dd></div><div><dt>'+esc(T.sales_compared)+'</dt><dd>'+q.n.toLocaleString('en-US')+'</dd></div><div><dt>'+esc(r?T.rent_year:T.typical_size)+'</dt><dd>'+(r?aed(r.med):Math.round(q.size).toLocaleString('en-US')+' sq ft')+'</dd></div></dl>'+
-        (r&&st.status==='ready'&&q.price?'<p class="v-basis">'+f(T.yield_line,{y:(100*r.med/q.price).toFixed(1)+'%',rent:aed(r.med),n:r.n,price:aed(q.price)})+'</p>':'')+
+        (r&&st.status==='ready'&&mid?'<p class="v-basis">'+f(T.yield_line,{y:(100*r.med/mid).toFixed(1)+'%',rent:aed(r.med),n:r.n,price:aed(mid)})+'</p>':'')+
         '<p class="v-basis">'+basis(m,a)+T.v_range_note+'</p></div>'+REPORT_BTN;
     }else{
       var price=num($('#v-price').value);

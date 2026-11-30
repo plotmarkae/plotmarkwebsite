@@ -2,6 +2,12 @@
 Data comes from this pipeline's fetch job if it ran, otherwise from the live site's last data.json."""
 import json, os, re, html, urllib.request, datetime as dt
 
+def mark_partial(data):
+    cur = (data or {}).get('generated_at', '')[:7]
+    for m in (data or {}).get('months') or []:
+        if m.get('month') == cur: m['partial'] = True
+    return data
+
 def load():
     if os.path.exists('market-data/data.json'):
         return json.load(open('market-data/data.json')), 'fresh'
@@ -89,7 +95,7 @@ CSS = '''
 '''
 
 def main():
-    data, state = load()
+    data, state = load(); mark_partial(data)
     src = open('insights/index.html').read()
     head_tpl = src[:src.index('</head>')]
     style = re.search(r'<style>.*?</style>', head_tpl, flags=re.S).group(0).replace('</style>', CSS + '</style>')
@@ -119,7 +125,7 @@ def main():
       <div class="kpi"><dt>Sales, last 90 days</dt><dd>{num(d['sales_count'])}</dd><small>registered sale transactions</small></div>
       <div class="kpi"><dt>Sales value</dt><dd>{bn(d['sales_value'])}</dd><small>last 90 days</small></div>
       <div class="kpi"><dt>Off-plan share</dt><dd>{pct(d['offplan_share'])}</dd><small>of sales, last 90 days</small></div>
-      <div class="kpi"><dt>Price per sq ft</dt><dd>{aed(d['median_psf_units'])}</dd><small>median, apartments and units</small></div>
+      <div class="kpi"><dt>Price per sq ft</dt><dd>{aed(d['median_psf_units'])}</dd><small>median, apartments</small></div>
       <div class="kpi"><dt>Annual rent</dt><dd>{aed(d['median_rent_flats'])}</dd><small>median, flats, last 30 days</small></div>
     </dl>
   </div>
@@ -143,7 +149,7 @@ def main():
       <h2 id="c2">Communities we cover</h2>
       <p class="sub">Sales and prices: {p1}. Rents: {p2}. Medians shown where there are at least 10 records.</p>
       <div class="scroll"><table class="mtable cm">
-        <thead><tr><th>Community</th><th>Sales</th><th>Median price per sq ft (units)</th><th>Off-plan share</th><th>Median annual rent (flats)</th></tr></thead>
+        <thead><tr><th>Community</th><th>Sales</th><th>Median price per sq ft (apartments)</th><th>Off-plan share</th><th>Median annual rent (flats)</th></tr></thead>
         <tbody>{comm_rows(data['communities'])}</tbody>
       </table></div>
     </div>
@@ -177,7 +183,7 @@ def main():
 <section class="block" style="padding-top:0" aria-labelledby="mm">
   <div class="wrap">
     <h2 id="mm" class="eyebrow" style="margin-bottom:14px">How these figures are made</h2>
-    <p class="method">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, which DLD publishes for the current calendar year. Sales are registered sale transactions (ready and off-plan); prices per square foot use the registered value and actual area of units, and medians reduce the effect of unusual deals. Rents are annual amounts on Ejari-registered tenancy contracts for flats, new and renewed. Communities follow DLD area names (for example Marsa Dubai for Dubai Marina, Burj Khalifa for Downtown Dubai, and Al Barsha South Fourth for Jumeirah Village Circle), so boundaries can differ from marketing names. Recent records can still be added after publication. Figures are for general information only and are not a valuation or investment advice.</p>
+    <p class="method">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, which DLD publishes for the current calendar year. Sales are registered sale transactions (ready and off-plan); prices per square foot use the registered value and actual area of apartments, and medians reduce the effect of unusual deals. Rents are annual amounts on Ejari-registered tenancy contracts for flats, new and renewed. Communities follow DLD area names (for example Marsa Dubai for Dubai Marina, Burj Khalifa for Downtown Dubai, and Al Barsha South Fourth for Jumeirah Village Circle), so boundaries can differ from marketing names. Recent records can still be added after publication. Figures are for general information only and are not a valuation or investment advice.</p>
   </div>
 </section>
 <section class="block" style="padding-top:0" aria-label="Next step">
