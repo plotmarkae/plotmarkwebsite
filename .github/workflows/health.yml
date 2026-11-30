@@ -1,0 +1,30 @@
+name: Site health check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Website, redirects and assets
+        run: |
+          for u in https://plotmark.ae/ http://plotmark.ae/ https://www.plotmark.ae/ http://www.plotmark.ae/ https://plotmark.ae/og-image.png https://plotmark.ae/icon-512.png https://plotmark.ae/icon-192.png https://plotmark.ae/apple-touch-icon.png https://plotmark.ae/favicon.svg https://plotmark.ae/site.webmanifest https://plotmark.ae/market/data.json https://plotmark.ae/valuation/data.json https://plotmark.ae/market-pulse/2026-11-30/ https://plotmark.ae/does-not-exist/ https://plotmark.ae/sitemap.xml https://plotmark.ae/llms.txt; do
+            printf '%s -> ' "$u"; curl -s -o /dev/null -w '%{http_code} %{size_download}B %{time_total}s redirect=%{redirect_url}\n' --max-time 30 "$u"
+          done
+          echo "headers:"; curl -sI https://plotmark.ae/ | grep -iE '^(server|cache-control|content-encoding|strict-transport|x-|last-modified)' || true
+          echo "gzip size of home:"; curl -s -H 'Accept-Encoding: gzip' -o /tmp/h.gz -w '%{size_download}\n' https://plotmark.ae/valuation/
+          echo "TLS:"; echo | openssl s_client -servername plotmark.ae -connect plotmark.ae:443 2>/dev/null | openssl x509 -noout -subject -issuer -enddate
+          echo "DNS:"; dig +short plotmark.ae A; dig +short www.plotmark.ae; dig +short plotmark.ae MX; dig +short plotmark.ae TXT
+      - name: Formspree form
+        run: curl -s -o /dev/null -w 'formspree GET %{http_code}\n' https://formspree.io/f/xvkadeey
+      - name: CRM (Supabase) - checks the lead function exists without creating a lead
+        run: |
+          K=sb_publishable_haAnDdVKW9zlIZZa32TQHw_lWCAjMmF; U=https://xkyxwfdgnkvmmwanegax.supabase.co
+          curl -s -w ' [auth health %{http_code}]\n' "$U/auth/v1/health" -H "apikey: $K"
+          curl -s -w ' [rpc probe %{http_code}]\n' -X POST "$U/rest/v1/rpc/submit_website_lead" -H "apikey: $K" -H 'Content-Type: application/json' -d '{"p_probe":"x"}' | head -c 600; echo
+          curl -s -w ' [anon read contacts %{http_code}]\n' "$U/rest/v1/contacts?select=id&limit=1" -H "apikey: $K" | head -c 300; echo
+      - name: Dubai Land Department open-data gateway
+        run: |
+          curl -s -o /tmp/d.json -w 'DLD gateway %{http_code} %{time_total}s\n' --max-time 120 -X POST 'https://gateway.dubailand.gov.ae/open-data/transactions' -H 'Content-Type: application/json' \
+            -d '{"P_FROM_DATE":"11/23/2026","P_TO_DATE":"11/29/2026","P_GROUP_ID":"1","P_IS_OFFPLAN":"","P_IS_FREE_HOLD":"","P_AREA_ID":"","P_USAGE_ID":"","P_PROP_TYPE_ID":"","P_TAKE":"1","P_SKIP":"0","P_SORT":"TRANSACTION_NUMBER_ASC"}'
+          head -c 400 /tmp/d.json; echo
