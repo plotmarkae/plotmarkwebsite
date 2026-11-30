@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@v5
 
@@ -37,7 +37,7 @@ jobs:
       - name: Refresh market data
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[market]')
         continue-on-error: true   # if DLD is down, render.py falls back to the live data.json
-        timeout-minutes: 45
+        timeout-minutes: 100
         run: python3 scripts/market/fetch.py
 
       - name: Save weekly market history to the repo

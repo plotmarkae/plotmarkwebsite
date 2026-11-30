@@ -266,7 +266,12 @@ def main():
     # 2) sales detail: every sale this year (all DLD serves); the last 90 days are taken from it
     f90 = max(today - dt.timedelta(days=90), dt.date(year, 1, 1))
     import model
-    ytd = fetch_all('transactions', tx_body, dt.date(year, 1, 1), today, max_pages=60)
+    from concurrent.futures import ThreadPoolExecutor
+    f30 = max(today - dt.timedelta(days=30), dt.date(year, 1, 1))
+    with ThreadPoolExecutor(max_workers=2) as pool:      # sales and rents download side by side
+        fy = pool.submit(fetch_all, 'transactions', tx_body, dt.date(year, 1, 1), today, 5000, 60)
+        fr = pool.submit(fetch_all, 'rents', rent_body, f30, today + dt.timedelta(days=1), 5000, 30)
+        ytd, rents = fy.result(), fr.result()
     dated = [(model.parse_date(x.get('INSTANCE_DATE')), x) for x in ytd]
     ok_dates = sum(1 for d, _ in dated if d)
     print('year-to-date sales:', len(ytd), '| with a readable date:', ok_dates, '| sample date:', ytd[0].get('INSTANCE_DATE') if ytd else None, flush=True)
@@ -274,9 +279,7 @@ def main():
         sales = [x for d, x in dated if d and d >= f90]
     else:
         sales = fetch_all('transactions', tx_body, f90, today)
-    # 3) rents, last 30 days
-    f30 = max(today - dt.timedelta(days=30), dt.date(year, 1, 1))
-    rents = fetch_all('rents', rent_body, f30, today + dt.timedelta(days=1), max_pages=30)
+    # 3) rents, last 30 days: downloaded above, alongside the sales
 
     def psf(x):
         a = x.get('ACTUAL_AREA') or x.get('PROCEDURE_AREA') or 0
