@@ -419,7 +419,7 @@ def valuation_page(market):
     footer = re.search(r'<footer class="site">.*?</footer>', body, flags=re.S).group(0)
     menu_js = re.search(r"<script>\n\(function\(\)\{\n  var t=document.getElementById\('menu-toggle'\).*?</script>", body, flags=re.S).group(0)
     title = "What's My Property Worth? Dubai Valuation from DLD Sales | Plotmark"
-    desc = 'Free, instant estimate of your Dubai property value from real Dubai Land Department sales: price per sq ft, comparable sales and rental yield by community and bedrooms.'
+    desc = 'Instant estimate of your Dubai property value from real Dubai Land Department sales: price per sq ft, comparable sales and rental yield by community and bedrooms.'
     ld = [{"@context": "https://schema.org", "@type": "WebApplication", "name": "Plotmark property valuation", "url": "https://plotmark.ae/valuation/",
            "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "description": desc, "isAccessibleForFree": True,
            "provider": {"@id": "https://plotmark.ae/#agency"}, "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/"},
