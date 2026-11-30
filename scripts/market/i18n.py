@@ -611,3 +611,8 @@ S['ru'].update({'nav_rent': 'Проверка аренды', 'l_tool_rent_t': '�
 S['zh'].update({'nav_rent': '租金查询', 'l_tool_rent_t': '您的租金合理吗？', 'l_tool_rent_p': '将您的租金与已登记租约对比，并查看迪拜规定允许的涨幅。'})
 
 S['en'].update({'comps_for': ' ({what})'}); S['ar'].update({'comps_for': ' ({what})'}); S['ru'].update({'comps_for': ' ({what})'}); S['zh'].update({'comps_for': '（{what}）'})
+
+S['en'].update({'fh_no': 'Mostly non-freehold for this home type: ownership is mainly limited to UAE nationals.', 'fh_mixed': 'Mixed: some homes of this type here are freehold (open to all buyers), many are not. The title deed confirms which.'})
+S['ar'].update({'fh_no': 'هذا النوع من العقارات هنا غير مخصص للتملك الحر غالباً: التملك يقتصر في الأساس على مواطني الدولة.', 'fh_mixed': 'مختلط: بعض عقارات هذا النوع هنا بتملك حر (متاح لجميع المشترين) وكثير منها ليس كذلك. سند الملكية يؤكد ذلك.'})
+S['ru'].update({'fh_no': 'Для этого типа жилья здесь в основном не фрихолд: владеть могут в основном граждане ОАЭ.', 'fh_mixed': 'Смешанный район: часть объектов этого типа во фрихолде (доступны всем покупателям), многие — нет. Это подтверждает свидетельство о праве собственности.'})
+S['zh'].update({'fh_no': '此类房产在该区域大多不是永久产权：业权主要限阿联酋公民持有。', 'fh_mixed': '混合区域：此类房产部分为永久产权（所有买家均可购买），很多则不是。以产权证为准。'})

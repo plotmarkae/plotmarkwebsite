@@ -132,7 +132,7 @@ def valuation(sales, rents, period, ytd=None):
                 groups[(r['area'], r['k'], bb, ss)].append(r)
 
     # rents: join to sales areas by name, then building, then area id; otherwise keep the rental area's own name
-    rgroups, rrows = defaultdict(list), []
+    rgroups, rrows, rfh = defaultdict(list), [], defaultdict(Counter)
     by_name = by_id = by_proj = own = 0
     for x in rents:
         raw = ' '.join((x.get('AREA_EN') or '').split())
@@ -152,6 +152,8 @@ def valuation(sales, rents, period, ytd=None):
         for bb in (b, 'any') if b else ('any',):
             rgroups[(area, k, bb)].append((amt, rpsf))
         if rpsf: rrows.append({'area': area, 'k': k, 'b': b or 'any', 'sqft': sz, 'price': amt})
+        fhv = (x.get('IS_FREE_HOLD_EN') or '').lower()
+        if fhv: rfh[(area, k)]['no' if 'non' in fhv else 'yes'] += 1
     rcount = Counter(r['area'] for r in rrows)
 
     ms, rms = model.models(rows), model.rent_models(rrows)
@@ -201,7 +203,16 @@ def valuation(sales, rents, period, ytd=None):
     for area, a in areas.items():
         if ms.get(area): a['m'] = ms[area]
         if rms.get(area): a['rm'] = rms[area]
-        if fh.get(area): a['fh'] = fh[area]
+        # freehold by home type, from the rented stock (sales lean to freehold projects); sales only as a fallback
+        tags = {}
+        for k in ('Apartment', 'Villa'):
+            c = rfh.get((area, k))
+            if not c or sum(c.values()) < 10:
+                c = Counter(('no' if 'non' in r['fh'] else 'yes') for r in rowsy if r['area'] == area and r['k'] == k and r['fh'])
+                if sum(c.values()) < 10: continue
+            share = c['yes'] / sum(c.values())
+            tags[k] = 'yes' if share >= 0.8 else 'no' if share <= 0.2 else 'mixed'
+        if tags: a['fh'] = tags
         if area in quiet: a['w'] = 'ytd'
         if not a['g']: a['ro'] = 1            # rental figures only
         a['slug'] = slug(a['name'])
@@ -213,7 +224,8 @@ def valuation(sales, rents, period, ytd=None):
         print('rents joined: by name', by_name, '| by building or id', by_proj, '| own rental area', own, '| of', len(rents),
               '| areas:', len(out), '| rental-only areas:', sum(1 for a in out if a.get('ro')), '| with size curves:', sum(1 for a in out if a.get('m')),
               '| buildings with 3+ sales:', sum(len(v) for v in pjs.values()), flush=True)
-        print('freehold tags:', Counter(a.get('fh', '?') for a in out), flush=True)
+        print('freehold tags (apartment/villa):', Counter((a.get('fh') or {}).get('Apartment', '?') + '/' + (a.get('fh') or {}).get('Villa', '?') for a in out).most_common(8),
+              '| e.g.', {a['label']: a.get('fh') for a in out if any(w in a['label'] for w in ('Manara', 'Suqaim', 'Jumeirah First', 'Palm Jumeirah', 'Marina'))}, flush=True)
     except Exception:
         pass
     ysince = min((r['date'] for r in rowsy if r['date']), default=None)

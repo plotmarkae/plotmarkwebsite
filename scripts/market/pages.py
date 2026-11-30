@@ -432,7 +432,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
       f(T.basis,{n:e.n,what:e.what,area:esc(a.label),from:fd(fr),to:fd(to)})+(e.exact?'':T.wider);
     return t+(yt?f(T.since_jan,{from:fd(D.period_ytd[0])}):'');
   }
-  function fhNote(a){return '';return a.fh==='no'?'<p class="v-basis v-fh">'+esc(T.fh_no)+'</p>':a.fh==='mixed'?'<p class="v-basis v-fh">'+esc(T.fh_mixed)+'</p>':''}
+  function fhNote(a){var v=a.fh&&typeof a.fh==='object'?a.fh[st.type]:null;return v==='no'?'<p class="v-basis v-fh">'+esc(T.fh_no)+'</p>':a.fh==='mixed'?'<p class="v-basis v-fh">'+esc(T.fh_mixed)+'</p>':''}
   function accLine(){var x=D.accuracy;return x&&x.tested?'<p class="v-basis v-acc">'+f(T.acc_line,{n:nf(x.tested),from:fd(x.from),to:fd(x.to),e:dec(x.median_error,1),w:x.within_10})+'</p>':''}
   function confChip(e){return '<span class="v-conf v-conf-'+e.conf+'">'+esc(T['conf_'+e.conf])+'</span>'}
   function compsHtml(a,sz,bld){
