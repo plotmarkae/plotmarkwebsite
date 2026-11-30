@@ -404,12 +404,12 @@ def tool_page(lang, mode, data):
     T = lambda k, **kw: t(lang, k, **kw)
     path = url(lang, page)
     if mode == 'value':
-        title = {"en": "What's My Property Worth? Dubai Valuation from DLD Sales | Plotmark"}.get(lang, f'{T("v_eyebrow")} | Plotmark')
-        desc = T('v_lead')
+        title = {"en": "What's My Dubai Property Worth? Instant Valuation | Plotmark"}.get(lang, f'{T("v_eyebrow")} | Plotmark')
+        desc = T('meta_v') if 'meta_v' in S[lang] else T('v_lead')
         eyebrow, da, db, lead_txt = T('v_eyebrow'), T('v_display_a'), T('v_display_b'), T('v_lead')
     else:
-        title = {"en": 'Is This Dubai Property Price Fair? Check Against DLD Sales | Plotmark'}.get(lang, f'{T("c_eyebrow")} | Plotmark')
-        desc = T('c_lead')
+        title = {"en": 'Is This Dubai Property Price Fair? Price Check | Plotmark'}.get(lang, f'{T("c_eyebrow")} | Plotmark')
+        desc = T('meta_c') if 'meta_c' in S[lang] else T('c_lead')
         eyebrow, da, db, lead_txt = T('c_eyebrow'), T('c_display_a'), T('c_display_b'), T('c_lead')
     ld = [{"@context": "https://schema.org", "@type": "WebApplication", "name": eyebrow, "url": SITE + path, "inLanguage": META[lang]['hl'],
            "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "description": desc, "isAccessibleForFree": True,
@@ -552,10 +552,14 @@ def pulse_page(lang, weeks, i, archive=False):
     path = f'/market-pulse/{w["date"]}/' if archive else url(lang, 'market-pulse')
     sep = t(lang, 'title_sep') if 'title_sep' in S[lang] else ': '
     title = f'{T("p_eyebrow")}{sep}{T("p_title", date=date_txt)} | Plotmark'
-    desc = T('p_lead')
+    desc = T('meta_p') if 'meta_p' in S[lang] else T('p_lead')
     ld = [{"@context": "https://schema.org", "@type": "Article", "headline": f'{T("p_eyebrow")}{sep}{T("p_title", date=date_txt)}', "description": desc,
            "datePublished": w['date'], "dateModified": w['date'], "inLanguage": META[lang]['hl'], "author": {"@type": "Organization", "name": "Plotmark Real Estate", "url": SITE + "/"},
-           "publisher": {"@id": SITE + "/#agency"}, "mainEntityOfPage": SITE + path, "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/"}]
+           "publisher": {"@id": SITE + "/#agency"}, "mainEntityOfPage": SITE + path, "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/",
+           "image": SITE + "/og-image.png", "about": [{"@type": "Place", "name": "Dubai"}, "Dubai property market"]},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": T('home_crumb'), "item": SITE + url(lang, 'home')},
+              {"@type": "ListItem", "position": 2, "name": T('p_eyebrow'), "item": SITE + url(lang, 'market-pulse')}]}]
     top, bottom = shell(lang, 'market-pulse' if not archive else 'pulse-archive', title, desc, path, ld)
 
     def chg(key):
@@ -638,9 +642,10 @@ CONTACT_JS = r'''
 def landing_page(lang, weeks):
     T = lambda k, **kw: t(lang, k, **kw)
     path = url(lang, 'home')
-    title = f'Plotmark | {T("l_eyebrow")}'
-    desc = T('l_lead')
-    ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": title, "url": SITE + path, "inLanguage": META[lang]['hl'], "about": {"@id": SITE + "/#agency"}, "description": desc}]
+    title = f'Plotmark | {T("meta_lt") if "meta_lt" in S[lang] else T("l_eyebrow")}'
+    desc = T('meta_l') if 'meta_l' in S[lang] else T('l_lead')
+    ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": title, "url": SITE + path, "inLanguage": META[lang]['hl'], "about": {"@id": SITE + "/#agency"}, "description": desc,
+           "isPartOf": {"@id": SITE + "/#website"}, "dateModified": (weeks[-1]['date'] if weeks else None)}]
     top, bottom = shell(lang, 'home', title, desc, path, ld)
     market = ''
     if weeks:

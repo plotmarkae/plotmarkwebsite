@@ -106,15 +106,20 @@ def main():
     footer = re.search(r'<footer class="site">.*?</footer>', body, flags=re.S).group(0)
     menu_js = re.search(r"<script>\n\(function\(\)\{\n  var t=document.getElementById\('menu-toggle'\).*?</script>", body, flags=re.S).group(0)
 
-    title = 'Dubai Property Market Trends (Updated Weekly) | Plotmark Real Estate'
-    desc = 'Dubai property sales, prices per sq ft and rents by community, updated weekly from Dubai Land Department data: Dubai Marina, Downtown, Business Bay, JVC and more.'
+    title = 'Dubai Property Market Trends, Updated Weekly | Plotmark'
+    desc = 'Dubai property sales, price per sq ft and rents by community, updated weekly from Dubai Land Department data: Dubai Marina, Downtown, Business Bay, JVC.'
     if data:
         d = data['dubai']; upd = dlong(data['generated_at'])
         p1 = f"{dlong(d['period_sales'][0])} – {dlong(d['period_sales'][1])}"
         p2 = f"{dlong(d['period_rents'][0])} – {dlong(d['period_rents'][1])}"
         ld = [{"@context": "https://schema.org", "@type": "Dataset", "name": "Dubai property market trends", "description": desc,
                "url": "https://plotmark.ae/market/", "dateModified": data['generated_at'][:10], "creator": {"@id": "https://plotmark.ae/#agency"},
-               "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/", "spatialCoverage": "Dubai, United Arab Emirates", "license": "Dubai Land Department open data"},
+               "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/", "spatialCoverage": {"@type": "Place", "name": "Dubai, United Arab Emirates"},
+               "temporalCoverage": f"{d['period_sales'][0]}/{d['period_sales'][1]}", "inLanguage": "en", "isAccessibleForFree": True,
+               "keywords": ["Dubai property prices", "Dubai price per sq ft", "Dubai rents", "Dubai Land Department transactions", "off-plan share"],
+               "variableMeasured": ["registered sales (90 days)", "sales value (AED)", "off-plan share (%)", "median apartment price per sq ft (AED)", "median annual flat rent (AED)", "sales by month"],
+               "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://plotmark.ae/market/data.json"}],
+               "license": "https://dubailand.gov.ae/en/open-data/real-estate-data/"},
               {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://plotmark.ae/"}, {"@type": "ListItem", "position": 2, "name": "Market trends", "item": "https://plotmark.ae/market/"}]}]
         ym = [m for m in data['months']]
         tbl_months = ''.join(f"<tr><th scope='row'>{m['label']}{' (to date)' if m.get('partial') else ''}</th><td>{m['sales']:,}</td><td>{pct(round(100*m['offplan']/m['sales'])) if m.get('offplan') and m['sales'] else '–'}</td></tr>" for m in ym)
@@ -213,6 +218,76 @@ def main():
         homepage(data, weeks)
     except Exception as e:
         print('homepage market band skipped:', e)
+    try:
+        seo_files(data, weeks)
+    except Exception as e:
+        print('sitemap / llms.txt update skipped:', e)
+
+
+STATIC_PAGES = [('/', None), ('/mortgages/', '2026-11-30'), ('/insights/', '2026-11-30'),
+                ('/insights/off-plan-vs-ready-property-dubai/', '2026-11-25'), ('/insights/cost-of-buying-property-dubai/', '2026-11-25'),
+                ('/insights/renting-a-home-in-dubai/', '2026-11-25'), ('/insights/dubai-mortgage-rules-explained/', '2026-11-30'), ('/market/', None)]
+LANG_SETS = {'/': {'en': '/', 'ar': '/ar/', 'ru': '/ru/', 'zh-Hans': '/zh/'}}
+for _p in ('valuation', 'price-check', 'market-pulse'):
+    LANG_SETS[f'/{_p}/'] = {'en': f'/{_p}/', 'ar': f'/ar/{_p}/', 'ru': f'/ru/{_p}/', 'zh-Hans': f'/zh/{_p}/'}
+
+
+def seo_files(data, weeks):
+    """sitemap.xml with real dates and language alternates; llms.txt with this week's figures."""
+    S = 'https://plotmark.ae'
+    today = (data or {}).get('generated_at', dt.datetime.now(dt.timezone.utc).isoformat())[:10]
+    urls = [(p, lm or today) for p, lm in STATIC_PAGES]
+    for group in LANG_SETS.values():
+        for hl, p in group.items():
+            if p != '/': urls.append((p, today))
+    for w in (weeks or []):
+        urls.append((f"/market-pulse/{w['date']}/", w['date']))
+    alt_of = {p: g for g in LANG_SETS.values() for p in g.values()}
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    seen = set()
+    for p, lm in urls:
+        if p in seen: continue
+        seen.add(p)
+        out.append(f'  <url>\n    <loc>{S}{p}</loc>\n    <lastmod>{lm}</lastmod>')
+        for hl, q in (alt_of.get(p) or {}).items():
+            out.append(f'    <xhtml:link rel="alternate" hreflang="{hl}" href="{S}{q}"/>')
+        if p in alt_of:
+            out.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{S}{alt_of[p]["en"]}"/>')
+        out.append('  </url>')
+    out.append('</urlset>')
+    open('sitemap.xml', 'w').write('\n'.join(out) + '\n')
+    print('sitemap urls:', len(seen))
+
+    # llms.txt: replace the "Latest figures" section with this week's numbers (AI assistants quote these)
+    txt = open('llms.txt').read()
+    d = (data or {}).get('dubai') or {}
+    lines = [f'## Latest figures (Dubai Land Department data, as of {today}; updated every Monday)']
+    if d:
+        lines += [f"- Registered sales, last 90 days ({d['period_sales'][0]} to {d['period_sales'][1]}): {d['sales_count']:,}, worth AED {d['sales_value'] / 1e9:.1f} billion",
+                  f"- Off-plan share of sales, last 90 days: {d['offplan_share']}%",
+                  f"- Median apartment price per sq ft, last 90 days: AED {d['median_psf_units']:,}",
+                  f"- Median annual rent for flats, Ejari contracts of the last 30 days: AED {d['median_rent_flats']:,}"]
+    for c in (data or {}).get('communities') or []:
+        if c.get('median_psf'):
+            lines.append(f"- {c['name']}: {c['sales']:,} sales in 90 days; median apartment price AED {c['median_psf']:,}/sq ft" + (f"; median flat rent AED {c['median_rent_flat']:,}/year" if c.get('median_rent_flat') else ''))
+    if weeks:
+        w = weeks[-1]
+        ys = sorted(((a.get('apt_yield'), n) for n, a in (w.get('areas') or {}).items() if a.get('apt_yield') and a.get('sales', 0) >= 300), reverse=True)[:5]
+        if ys:
+            import pages as _pg
+            lines.append('- Highest gross apartment yields among areas with 300+ sales: ' + '; '.join(f'{_pg.area_label(n)} {y:.1f}%' for y, n in ys))
+    lines.append('- Method and caveats: medians of registered transactions; yields are gross (median annual rent per sq ft divided by median sale price per sq ft). Indicative market information, not a valuation or investment advice.')
+    block = '\n'.join(lines) + '\n\n'
+    i = txt.find('## Latest figures')
+    if i >= 0:
+        j = txt.find('\n## ', i + 5)
+        txt = txt[:i] + block + txt[j + 1:]
+    else:
+        k = txt.find('## Pages')
+        txt = txt[:k] + block + txt[k:]
+    open('llms.txt', 'w').write(txt)
+    print('llms.txt figures updated')
 
 # ====================== Valuation page: "What's my property worth?" ======================
 VCSS = '''
