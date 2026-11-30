@@ -93,9 +93,16 @@ def quart(v):
     return round(q[0]), round(statistics.median(v)), round(q[2])
 
 def valuation(sales, rents, period):
-    groups, rgroups, totals = {}, {}, {}
+    groups, rgroups, totals, names = {}, {}, {}, {}
+    def akey(x):
+        # DLD spells some areas two ways ('Business Bay' / 'BUSINESS BAY'): merge them, keep the nicer spelling
+        raw = ' '.join((x.get('AREA_EN') or '').split())
+        if not raw: return ''
+        k = raw.upper()
+        if k not in names or (names[k].isupper() and not raw.isupper()): names[k] = raw
+        return k
     for x in sales:
-        area = (x.get('AREA_EN') or '').strip()
+        area = akey(x)
         k, b = kind(x), beds(x)
         a = x.get('ACTUAL_AREA') or x.get('PROCEDURE_AREA') or 0
         v = x.get('TRANS_VALUE') or 0
@@ -108,7 +115,7 @@ def valuation(sales, rents, period):
             for ss in (st, 'all'):
                 groups.setdefault((area, k, bb, ss), []).append((psf, sqft, v))
     for x in rents:
-        area = (x.get('AREA_EN') or '').strip(); k, b = kind(x), beds(x)
+        area = akey(x); k, b = kind(x), beds(x)
         amt = x.get('ANNUAL_AMOUNT') or 0
         if not area or not k or amt < 5000 or amt > 5000000: continue
         for bb in (b, 'any') if b else ('any',):
@@ -118,7 +125,7 @@ def valuation(sales, rents, period):
         if len(rows) < 5: continue
         q = quart([r[0] for r in rows])
         if not q: continue
-        g = areas.setdefault(area, {'name': area, 'label': label(area), 'sales': totals.get(area, 0), 'g': {}, 'r': {}})
+        g = areas.setdefault(area, {'name': names.get(area, area), 'label': label(names.get(area, area)), 'sales': totals.get(area, 0), 'g': {}, 'r': {}})
         g['g'][f'{k}|{b}|{st}'] = {'n': len(rows), 'p25': q[0], 'med': q[1], 'p75': q[2],
                                    'size': round(statistics.median([r[1] for r in rows])),
                                    'price': round(statistics.median([r[2] for r in rows]))}
@@ -131,7 +138,7 @@ def valuation(sales, rents, period):
 
 def label(area):
     c = LOOKUP.get(area.lower())
-    nice = area.title().replace(' Of ', ' of ').replace(' Al ', ' Al ')
+    nice = area.title().replace(' Of ', ' of ') if area.isupper() else area
     return f'{c} ({nice})' if c and c.lower() != area.lower() else (c or nice)
 
 def save_history(out, val):
