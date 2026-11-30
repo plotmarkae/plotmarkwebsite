@@ -155,6 +155,27 @@ def valuation(sales, rents, period, ytd=None):
     rcount = Counter(r['area'] for r in rrows)
 
     ms, rms = model.models(rows), model.rent_models(rrows)
+    # thin groups (e.g. luxury villas): add curves fitted on every sale since January, marked 'y'
+    if ytd:
+        msy = model.models(rowsy)
+        added = 0
+        for area, d in msy.items():
+            for key, m in d.items():
+                if key not in ms.get(area, {}):
+                    m = dict(m); m['y'] = 1
+                    ms.setdefault(area, {})[key] = m; added += 1
+        print('size curves added from sales since January:', added, flush=True)
+    try:   # freehold field check (diagnostic): raw values in a few known areas
+        diag = Counter()
+        for x in (ytd or sales):
+            ar = (x.get('AREA_EN') or '').upper()
+            if any(w in ar for w in ('SUQ', 'JUMEIRA FIRST', 'JUMEIRAH FIRST', 'MANARA', 'BARSHA FIRST', 'MARSA DUBAI', 'MIRDIF', 'SAFA')):
+                diag[(ar, x.get('IS_FREE_HOLD_EN'), x.get('IS_FREE_HOLD'))] += 1
+        print('freehold field by area:', diag.most_common(20), flush=True)
+        rdiag = Counter(((x.get('AREA_EN') or '').upper(), x.get('IS_FREE_HOLD_EN')) for x in rents if any(w in (x.get('AREA_EN') or '').upper() for w in ('MANARA', 'SUQ', 'JUMEIRA')))
+        print('freehold field in rents:', rdiag.most_common(12), flush=True)
+    except Exception as e:
+        print('freehold check failed:', e, flush=True)
     pjs, cps, fh = model.projects(rowsy), model.comps(rows), model.freehold(rowsy)
     accuracy = model.backtest(rows90)
 

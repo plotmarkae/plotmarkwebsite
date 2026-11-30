@@ -414,7 +414,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
     if(pj){var e=pj.e,b=cm?cm.m.b:0.88,mid=e.med*e.size*Math.pow(sz/e.size,b),w=Math.max(.05,Math.min(.25,Math.log(e.p75/Math.max(1,e.p25))/2));
       return {mid:mid,lo:mid*Math.exp(-w),hi:mid*Math.exp(w),how:'building',n:e.n,bld:pj.name,conf:e.n>=5?'high':'medium'}}
     if(cm){var m=cm.m,mid2=Math.exp(m.a+m.b*Math.log(sz));
-      return {mid:mid2,lo:mid2*Math.exp(m.lo),hi:mid2*Math.exp(m.hi),how:'model',n:m.n,beds:cm.beds,exact:cm.exact,conf:a.w?'low':(cm.exact&&m.n>=40?'high':(m.n>=20?'medium':'low'))}}
+      return {mid:mid2,lo:mid2*Math.exp(m.lo),hi:mid2*Math.exp(m.hi),how:'model',n:m.n,beds:cm.beds,exact:cm.exact,ytd:!!m.y,conf:(a.w||m.y)?(m.n>=40&&cm.exact?'medium':'low'):(cm.exact&&m.n>=40?'high':(m.n>=20?'medium':'low'))}}
     var g=pick(a);
     if(g){var q=g.q;return {mid:q.med*sz,lo:q.p25*sz,hi:q.p75*sz,how:'group',n:q.n,exact:g.exact,conf:'low',what:g.what}}
     return null;
@@ -426,13 +426,13 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
   }
   function whatTxt(e){return e.beds?f(T.similar_beds,{beds:bedsLabel(st.beds),type:typeWord(st.type)}):f(T.all_type,{type:typeWord(st.type)})}
   function basisE(e,a){
-    var fr=a.w&&D.period_ytd?D.period_ytd[0]:D.period_sales[0],to=D.period_sales[1];
+    var yt=(a.w||e.ytd)&&D.period_ytd,fr=yt?D.period_ytd[0]:D.period_sales[0],to=D.period_sales[1];
     var t=e.how==='building'?f(T.basis_building,{n:nf(e.n),bld:esc(e.bld),from:fd(fr),to:fd(to)}):
       e.how==='model'?f(T.basis_model,{n:nf(e.n),what:whatTxt(e),area:esc(a.label),from:fd(fr),to:fd(to)}):
       f(T.basis,{n:e.n,what:e.what,area:esc(a.label),from:fd(fr),to:fd(to)})+(e.exact?'':T.wider);
-    return t+(a.w&&D.period_ytd?f(T.since_jan,{from:fd(D.period_ytd[0])}):'');
+    return t+(yt?f(T.since_jan,{from:fd(D.period_ytd[0])}):'');
   }
-  function fhNote(a){return a.fh==='no'?'<p class="v-basis v-fh">'+esc(T.fh_no)+'</p>':a.fh==='mixed'?'<p class="v-basis v-fh">'+esc(T.fh_mixed)+'</p>':''}
+  function fhNote(a){return '';return a.fh==='no'?'<p class="v-basis v-fh">'+esc(T.fh_no)+'</p>':a.fh==='mixed'?'<p class="v-basis v-fh">'+esc(T.fh_mixed)+'</p>':''}
   function accLine(){var x=D.accuracy;return x&&x.tested?'<p class="v-basis v-acc">'+f(T.acc_line,{n:nf(x.tested),from:fd(x.from),to:fd(x.to),e:dec(x.median_error,1),w:x.within_10})+'</p>':''}
   function confChip(e){return '<span class="v-conf v-conf-'+e.conf+'">'+esc(T['conf_'+e.conf])+'</span>'}
   function compsHtml(a,sz,bld){
