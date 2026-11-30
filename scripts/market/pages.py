@@ -12,6 +12,7 @@ import html
 import json
 import os
 import re
+import urllib.parse
 
 from i18n import LANGS, META, S, t, fdate
 
@@ -288,6 +289,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
     rest.sort(function(a,b){return a.label.localeCompare(b.label)});
     function opts(l){return l.map(function(a){return '<option value="'+esc(a.name)+'">'+esc(a.label)+'</option>'}).join('')}
     sel.innerHTML='<option value="">'+esc(T.choose_community)+'</option><optgroup label="'+esc(T.most_traded)+'">'+opts(pop)+'</optgroup><optgroup label="'+esc(T.all_az)+'">'+opts(rest)+'</optgroup>';
+    try{var qa=new URLSearchParams(location.search).get('area');if(qa){sel.value=qa;if(sel.value===qa)setTimeout(function(){sel.dispatchEvent(new Event('input'))},0)}}catch(e){}
   }
   document.querySelectorAll('.seg2').forEach(function(g){g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     g.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});st[g.dataset.k]=b.dataset.v;calc()})});
@@ -590,7 +592,8 @@ def pulse_page(lang, weeks, i, archive=False):
         pc = prev and prev.get('communities', {}).get(name, {}).get('psf')
         ch = pct_change(c.get('psf'), pc) if pc else None
         chs = f'<span class="{"up" if ch >= 0 else "down"}">{"+" if ch >= 0 else ""}{ch:.1f}%</span>' if ch is not None else '–'
-        rows += f'<tr><td>{esc(name)}</td><td>{(c.get("sales") or 0):,}</td><td>{aed(c["psf"]) if c.get("psf") else "–"}</td><td>{aed(c["rent_flat"]) if c.get("rent_flat") else "–"}</td><td>{chs}</td></tr>'
+        nm = f'<a href="{community_slug(name)}">{esc(name)}</a>' if lang == 'en' and name in BLURBS else esc(name)
+        rows += f'<tr><td>{nm}</td><td>{(c.get("sales") or 0):,}</td><td>{aed(c["psf"]) if c.get("psf") else "–"}</td><td>{aed(c["rent_flat"]) if c.get("rent_flat") else "–"}</td><td>{chs}</td></tr>'
     table = f'''<div class="pp-table"><table><thead><tr><th>{esc(T("col_area"))}</th><th>{esc(T("col_sales90"))}</th><th>{esc(T("col_psf_short"))}</th><th>{esc(T("col_rentflat"))}</th><th>{esc(T("col_change"))}</th></tr></thead><tbody>{rows}</tbody></table></div>'''
     arch = ''
     if lang == 'en' and len(weeks) > 1:
@@ -735,3 +738,188 @@ def build_all(vdata):
             print('archive week skipped:', w.get('date'), e)
     print('generated pages:', ' '.join(built), f'+ {len(weeks)} archive week(s)')
     return weeks
+
+
+# ====================== Community pages (/dubai-marina/ …), English, rebuilt every week ======================
+BLURBS = {
+    'Dubai Marina': 'Waterfront apartments around the marina, next to JBR beach. Popular with tenants and investors.',
+    'Palm Jumeirah': 'Beachfront apartments and villas on the island, at the prime end of the market.',
+    'Jumeirah Village Circle': 'Apartments and townhouses with strong rental demand and regular off-plan launches.',
+    'Dubai Hills Estate': 'Master-planned villas, townhouses and apartments around a golf course and central park.',
+    'Downtown Dubai': 'Apartments around Burj Khalifa and Dubai Mall, both ready and off-plan.',
+    'Business Bay': 'Apartments along Dubai Canal, next to Downtown Dubai.',
+    'Dubai Creek Harbour': 'A waterfront master community on Dubai Creek with many new launches.',
+    'Dubai South': 'An emerging district near Al Maktoum International Airport, mostly off-plan.',
+}
+COMMUNITY_ORDER = list(BLURBS)
+
+
+def community_slug(name):
+    return '/' + re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') + '/'
+
+
+def _find_area(vdata, name):
+    for a in (vdata or {}).get('areas') or []:
+        if a.get('label') == name or a.get('name', '').upper() == name.upper():
+            return a
+    return None
+
+
+def _hist_row(week, name):
+    for k, row in (week.get('areas') or {}).items():
+        if k.upper() == name.upper() or area_label(k) == name:
+            return row
+    return None
+
+
+def community_pages(data, vdata, weeks):
+    comms = {c['name']: c for c in (data or {}).get('communities') or []}
+    areas = (vdata or {}).get('areas') or []
+    by_sales = sorted(areas, key=lambda a: -a.get('sales', 0))
+    psf_of = lambda a: (a['g'].get('Apartment|any|all') or {}).get('med')
+    by_psf = sorted([a for a in areas if psf_of(a) and a['g']['Apartment|any|all']['n'] >= 30], key=lambda a: -psf_of(a))
+    upd = (vdata or {}).get('generated_at', '')[:10] or (data or {}).get('generated_at', '')[:10]
+    built = []
+    for name in COMMUNITY_ORDER:
+        a, c = _find_area(vdata, name), comms.get(name)
+        if not a or not c:
+            print('community page skipped (no data):', name); continue
+        try:
+            _community_page(name, a, c, weeks, upd, by_sales, by_psf, vdata)
+            built.append(community_slug(name))
+        except Exception as e:
+            print('community page failed:', name, e)
+    print('community pages:', ' '.join(built))
+    return built
+
+
+def _community_page(name, a, c, weeks, upd, by_sales, by_psf, vdata):
+    g, r = a['g'], a.get('r') or {}
+    path = community_slug(name)
+    date_txt = fdate(upd, 'en')
+    apt, vil = g.get('Apartment|any|all'), g.get('Villa|any|all')
+    ready, off = g.get('Apartment|any|ready'), g.get('Apartment|any|offplan')
+    total_home = sum((g.get(f'{k}|any|all') or {}).get('n', 0) for k in ('Apartment', 'Villa'))
+    off_n = sum((g.get(f'{k}|any|offplan') or {}).get('n', 0) for k in ('Apartment', 'Villa'))
+    off_share = round(100 * off_n / total_home) if total_home else None
+    ra = r.get('Apartment|any') or {}
+    yld = None
+    if ra.get('psf') and ra.get('n', 0) >= 10:
+        base = ready if ready and ready['n'] >= 10 else apt
+        if base: yld = 100 * ra['psf'] / base['med']
+    rank_s = next((i + 1 for i, x in enumerate(by_sales) if x is a), None)
+    rank_p = next((i + 1 for i, x in enumerate(by_psf) if x is a), None)
+    w_prev = None
+    if weeks and len(weeks) > 1:
+        cur, prv = _hist_row(weeks[-1], name), _hist_row(weeks[-2], name)
+        if cur and prv and cur.get('apt_psf') and prv.get('apt_psf'):
+            w_prev = pct_change(cur['apt_psf'], prv['apt_psf'])
+
+    # ---- plain-language reading
+    take = [f'<b>{c["sales"]:,}</b> property sales were registered in {esc(name)} in the last 90 days, '
+            f'{total_home:,} of them homes' + (f'; {off_share}% of home sales were off-plan.' if off_share is not None else '.')]
+    if apt:
+        take.append(f'Apartments sold at a median <b>{aed(apt["med"])} per sq ft</b>; the middle half of sales ranged from {aed(apt["p25"])} to {aed(apt["p75"])}.')
+    if ready and off and ready['n'] >= 10 and off['n'] >= 10:
+        take.append(f'Ready apartments sold at {aed(ready["med"])}/sq ft and off-plan at {aed(off["med"])}/sq ft '
+                    f'(different buildings, so not a like-for-like premium).')
+    if ra.get('med'):
+        take.append(f'Median annual rent for apartments: <b>{aed(ra["med"])}</b> ({ra["n"]:,} Ejari contracts)' +
+                    (f', a gross yield of about <b>{yld:.1f}%</b>.' if yld else '.'))
+    if rank_s:
+        take.append(f'{esc(name)} ranks #{rank_s} of {len(by_sales)} Dubai areas by home sales' +
+                    (f' and #{rank_p} of {len(by_psf)} by apartment price per sq ft.' if rank_p else '.'))
+    if w_prev is not None:
+        take.append(f'Apartment price per sq ft moved {"+" if w_prev >= 0 else ""}{w_prev:.1f}% against last week.')
+
+    stats = '<dl class="pp-stats">' + ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in [
+        ('Sales, last 90 days', f'{c["sales"]:,}'),
+        ('Apartment price / sq ft', aed(apt['med']) if apt else '–'),
+        ('Villa price / sq ft', aed(vil['med']) if vil and vil['n'] >= 10 else None),
+        ('Apartment rent / year', aed(ra['med']) if ra.get('med') else '–'),
+        ('Gross yield, apartments', f'{yld:.1f}%' if yld else '–'),
+        ('Off-plan share of homes', f'{off_share}%' if off_share is not None else '–')] if v) + '</dl>'
+
+    # ---- prices by bedrooms
+    def rent_for(kind, beds, size):
+        x = r.get(f'{kind}|{beds}')
+        if x and x.get('n', 0) >= 5: return aed(x['med'])
+        y = r.get(f'{kind}|any')
+        if y and y.get('psf') and size: return aed(round(y['psf'] * size / 1000) * 1000) + ' <small>est.</small>'
+        return '–'
+    rows, faq_1bed = '', None
+    for kind in ('Apartment', 'Villa'):
+        for b in ('Studio', '1', '2', '3', '4', '5+'):
+            x = g.get(f'{kind}|{b}|all')
+            if not x or x['n'] < 10: continue
+            bl = 'Studio' if b == 'Studio' else f'{b} bed'
+            rows += (f'<tr><td>{kind}, {bl}</td><td>{x["n"]:,}</td><td>{aed(x["price"])}</td>'
+                     f'<td>{aed(x["p25"])} – {aed(x["p75"])}</td><td>{x["size"]:,} sq ft</td><td>{rent_for(kind, b, x["size"])}</td></tr>')
+            if kind == 'Apartment' and b == '1': faq_1bed = x
+    table = ('<div class="pp-table"><table><thead><tr><th>Home</th><th>Sales (90 days)</th><th>Typical price</th>'
+             '<th>Price / sq ft, middle half</th><th>Typical size</th><th>Annual rent</th></tr></thead><tbody>' + rows + '</tbody></table></div>') if rows else ''
+
+    # ---- questions people ask (also marked up for search and AI assistants)
+    faq = []
+    if apt:
+        faq.append((f'What is the average price per sq ft in {name}?',
+                    f'Apartments in {name} sold at a median of {aed(apt["med"])} per sq ft over the last 90 days '
+                    f'({apt["n"]:,} registered sales), with the middle half between {aed(apt["p25"])} and {aed(apt["p75"])}. '
+                    f'Source: Dubai Land Department, as of {date_txt}.'))
+    if yld:
+        faq.append((f'What is the rental yield in {name}?',
+                    f'The gross rental yield for apartments in {name} is about {yld:.1f}%: median annual rent per sq ft from '
+                    f'{ra["n"]:,} recent Ejari contracts divided by the median sale price per sq ft. Net yield is lower after service charges and costs.'))
+    if faq_1bed:
+        faq.append((f'How much does a 1-bedroom apartment cost in {name}?',
+                    f'A typical 1-bedroom apartment in {name} sold for about {aed(faq_1bed["price"])} '
+                    f'(about {faq_1bed["size"]:,} sq ft) in the last 90 days, based on {faq_1bed["n"]:,} registered sales.'))
+    faq.append((f'How many properties were sold in {name} recently?',
+                f'{c["sales"]:,} property sales were registered in {name} in the last 90 days, including {total_home:,} homes' +
+                (f', of which {off_share}% were off-plan.' if off_share is not None else '.')))
+    faq_html = ''.join(f'<div class="pp-card"><h3>{esc(q)}</h3><p style="margin:0;font-size:14.5px">{esc(ans)}</p></div>' for q, ans in faq)
+
+    others = ' · '.join(f'<a href="{community_slug(n)}">{esc(n)}</a>' for n in COMMUNITY_ORDER if n != name)
+    q = urllib.parse.quote(a['name'])
+    title = f'{name} Property Prices & Rents | Plotmark'
+    if len(title) > 60: title = f'{name} Prices & Rents | Plotmark'
+    desc = (f'{name} prices per sq ft, rents and yields from Dubai Land Department sales, updated weekly.'
+            + (f' Apartments: median {aed(apt["med"])}/sq ft.' if apt else ''))
+    ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": title, "url": SITE + path, "description": desc, "inLanguage": "en",
+           "dateModified": upd, "isPartOf": {"@id": SITE + "/#website"}, "publisher": {"@id": SITE + "/#agency"},
+           "about": {"@type": "Place", "name": name, "containedInPlace": {"@type": "City", "name": "Dubai"}},
+           "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/"},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+              {"@type": "ListItem", "position": 2, "name": "Market trends", "item": SITE + "/market/"},
+              {"@type": "ListItem", "position": 3, "name": name, "item": SITE + path}]},
+          {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+              {"@type": "Question", "name": qq, "acceptedAnswer": {"@type": "Answer", "text": aa}} for qq, aa in faq]}]
+    top, bottom = shell('en', 'community', title, desc, path, ld)
+    main = f'''<main id="top">
+<div class="wrap crumbs"><a href="/">Home</a> / <a href="/market/">Market trends</a> / {esc(name)}</div>
+<section class="m-hero">
+  <div class="wrap">
+    <p class="eyebrow">Dubai community data</p>
+    <h1 class="display">{esc(name)} property prices and rents</h1>
+    <p class="lead">{esc(BLURBS.get(name, ''))} Figures come from registered Dubai Land Department sales of the last 90 days and Ejari rents of the last 30 days. Updated <time datetime="{upd}">{esc(date_txt)}</time>.</p>
+  </div>
+</section>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="pp-take"><p class="eyebrow">In short</p><ul>{''.join(f"<li>{x}</li>" for x in take)}</ul><small>Medians of registered transactions. Indicative market information, not a valuation or investment advice.</small></div>
+  {stats}
+  <h2 class="eyebrow" style="margin:26px 0 12px">Prices by home type, last 90 days</h2>
+  {table}
+  <p class="method">Typical price and size are medians. Rents marked est. are median rent per sq ft for {esc(name)} applied to the typical size, because most Ejari contracts do not record bedrooms.</p>
+  <div class="l-tools" style="margin:24px 0">
+    <a class="l-tool" href="/valuation/?area={q}"><h3>Value a home in {esc(name)}</h3><p>Price range for your exact size, bedrooms and status, with a PDF report.</p><span>Instant valuation →</span></a>
+    <a class="l-tool" href="/price-check/?area={q}"><h3>Is this {esc(name)} price fair?</h3><p>Compare an asking price with what similar homes actually sold for.</p><span>Check a price →</span></a>
+    <a class="l-tool" href="/market-pulse/"><h3>Dubai Market Pulse</h3><p>This week's numbers across Dubai, with our reading of them.</p><span>Read this week →</span></a>
+  </div>
+  <h2 class="eyebrow" style="margin:26px 0 12px">Questions about {esc(name)}</h2>
+  <div class="pp-grid">{faq_html}</div>
+  <p class="method" style="margin-top:22px">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>; DLD area names combined for {esc(name)}. Gross yield = median annual rent per sq ft ÷ median ready sale price per sq ft.</p>
+  <p class="method">Other communities: {others}</p>
+</div></section>
+</main>'''
+    write(path, top + main + bottom)

@@ -57,7 +57,7 @@ def comm_rows(comm):
     for c in comm:
         w = 100 * (c['median_psf'] or 0) / mx
         bar = f'<span class="ib"><span style="width:{w:.0f}%"></span></span>' if c['median_psf'] else ''
-        out.append(f'<tr><th scope="row">{html.escape(c["name"])}</th><td data-l="Sales">{num(c["sales"])}</td><td class="psf" data-l="Price per sq ft">{bar}<b>{aed(c["median_psf"])}</b></td><td data-l="Off-plan">{pct(c["offplan_share"])}</td><td data-l="Annual rent (flat)">{aed(c["median_rent_flat"])}</td></tr>')
+        out.append(f'<tr><th scope="row"><a href="/{re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-")}/">{html.escape(c["name"])}</a></th><td data-l="Sales">{num(c["sales"])}</td><td class="psf" data-l="Price per sq ft">{bar}<b>{aed(c["median_psf"])}</b></td><td data-l="Off-plan">{pct(c["offplan_share"])}</td><td data-l="Annual rent (flat)">{aed(c["median_rent_flat"])}</td></tr>')
     return ''.join(out)
 
 CSS = '''
@@ -215,6 +215,10 @@ def main():
     except Exception as e:
         print('generated pages skipped:', e)
     try:
+        pages.community_pages(data, vdata, weeks)
+    except Exception as e:
+        print('community pages skipped:', e)
+    try:
         homepage(data, weeks)
     except Exception as e:
         print('homepage market band skipped:', e)
@@ -226,7 +230,9 @@ def main():
 
 STATIC_PAGES = [('/', None), ('/mortgages/', '2026-11-30'), ('/insights/', '2026-11-30'),
                 ('/insights/off-plan-vs-ready-property-dubai/', '2026-11-25'), ('/insights/cost-of-buying-property-dubai/', '2026-11-25'),
-                ('/insights/renting-a-home-in-dubai/', '2026-11-25'), ('/insights/dubai-mortgage-rules-explained/', '2026-11-30'), ('/market/', None)]
+                ('/insights/renting-a-home-in-dubai/', '2026-11-25'), ('/insights/dubai-mortgage-rules-explained/', '2026-11-30'), ('/market/', None)] + \
+               [(p, None) for p in ('/dubai-marina/', '/palm-jumeirah/', '/jumeirah-village-circle/', '/dubai-hills-estate/',
+                                    '/downtown-dubai/', '/business-bay/', '/dubai-creek-harbour/', '/dubai-south/')]
 LANG_SETS = {'/': {'en': '/', 'ar': '/ar/', 'ru': '/ru/', 'zh-Hans': '/zh/'}}
 for _p in ('valuation', 'price-check', 'market-pulse'):
     LANG_SETS[f'/{_p}/'] = {'en': f'/{_p}/', 'ar': f'/ar/{_p}/', 'ru': f'/ru/{_p}/', 'zh-Hans': f'/zh/{_p}/'}
@@ -270,7 +276,7 @@ def seo_files(data, weeks):
                   f"- Median annual rent for flats, Ejari contracts of the last 30 days: AED {d['median_rent_flats']:,}"]
     for c in (data or {}).get('communities') or []:
         if c.get('median_psf'):
-            lines.append(f"- {c['name']}: {c['sales']:,} sales in 90 days; median apartment price AED {c['median_psf']:,}/sq ft" + (f"; median flat rent AED {c['median_rent_flat']:,}/year" if c.get('median_rent_flat') else ''))
+            lines.append(f"- [{c['name']}](https://plotmark.ae/{re.sub(r'[^a-z0-9]+', '-', c['name'].lower()).strip('-')}/): {c['sales']:,} sales in 90 days; median apartment price AED {c['median_psf']:,}/sq ft" + (f"; median flat rent AED {c['median_rent_flat']:,}/year" if c.get('median_rent_flat') else ''))
     if weeks:
         w = weeks[-1]
         ys = sorted(((a.get('apt_yield'), n) for n, a in (w.get('areas') or {}).items() if a.get('apt_yield') and a.get('sales', 0) >= 300), reverse=True)[:5]

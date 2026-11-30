@@ -24,6 +24,7 @@
 - Offers, contracts, NOC, Ejari and transfer coordinated for the client
 
 ## Pages
+- Community pages, updated weekly from DLD data (price per sq ft, prices by bedrooms, rents, gross yield, off-plan share, FAQs): [Dubai Marina](https://plotmark.ae/dubai-marina/), [Palm Jumeirah](https://plotmark.ae/palm-jumeirah/), [Jumeirah Village Circle](https://plotmark.ae/jumeirah-village-circle/), [Dubai Hills Estate](https://plotmark.ae/dubai-hills-estate/), [Downtown Dubai](https://plotmark.ae/downtown-dubai/), [Business Bay](https://plotmark.ae/business-bay/), [Dubai Creek Harbour](https://plotmark.ae/dubai-creek-harbour/), [Dubai South](https://plotmark.ae/dubai-south/).
 - [Home](https://plotmark.ae/): services, communities, how it works, FAQ and enquiry form
 - [Dubai mortgage calculator](https://plotmark.ae/mortgages/): monthly payment, maximum loan under UAE Central Bank limits (80% first home up to AED 5M for expatriates, 70% above; 50% off-plan; 50% debt burden ratio; 25-year maximum term), and upfront costs (4% DLD transfer fee, 0.25% + AED 290 mortgage registration, trustee fee). Plotmark is a real estate brokerage, not a mortgage broker.
 - [Property valuation](https://plotmark.ae/valuation/): instant estimate of a Dubai home's value from registered DLD sales of similar homes in more than 100 Dubai areas (area, type, bedrooms, size, ready or off-plan), with typical rent and gross yield, and a downloadable PDF report; refreshed weekly. Indicative, not a formal valuation.
