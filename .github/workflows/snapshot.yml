@@ -10,5 +10,8 @@ jobs:
         run: |
           wget -q -m -np -e robots=off --reject-regex '\.(png|jpe?g|webp|svg|ico|woff2?)$' https://plotmark.ae/ || true
           for u in market/data.json valuation/data.json sitemap.xml llms.txt robots.txt 404.html; do wget -q -x "https://plotmark.ae/$u" || true; done
+          for u in rent-check/ ar/rent-check/; do wget -q -x "https://plotmark.ae/${u}index.html" || true; done
+          python3 -c "import json;[print(a['slug']) for a in json.load(open('plotmark.ae/valuation/data.json'))['areas'][:60] if a.get('slug')]" > slugs.txt || true
+          for sl in $(cat slugs.txt) al-manara; do wget -q -x "https://plotmark.ae/valuation/areas/$sl.json" || true; done
           find plotmark.ae -type f | wc -l
           tar -czf s.tgz plotmark.ae && echo "SNAPSTART" && base64 -w 3000 s.tgz && echo "SNAPEND"
