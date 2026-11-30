@@ -408,6 +408,26 @@ input[type=range]{width:100%;accent-color:#2F2A25;height:28px}
 @media (max-width:700px){.prose{padding-top:36px;font-size:16.5px}.art-cover{padding:0 22px}}
 @media (max-width:700px){.card .cover{min-height:0;aspect-ratio:16/7}}
 .langs a{text-decoration:none;margin:0 3px}.langs a[aria-current]{font-weight:700;text-decoration:underline}
+
+/* alignment pass: every rule and box lines up with the content edge */
+footer.site .wrap{border-top:0;position:relative}
+footer.site .wrap::before{content:"";position:absolute;top:0;left:28px;right:28px;height:1px;background:var(--charcoal)}
+.egypt .wrap{border-top:0;border-bottom:0;position:relative}
+.egypt .wrap::before,.egypt .wrap::after{content:"";position:absolute;left:28px;right:28px;height:1px;background:var(--line)}
+.egypt .wrap::before{top:0}.egypt .wrap::after{bottom:0}
+.paths .wrap{max-width:1144px;width:calc(100% - 56px)}
+.svc3{column-gap:64px;border-bottom:1px solid var(--line)}
+.svc,.svc+.svc{padding:36px 0 32px;border-left:0;position:relative}
+.svc+.svc::before{content:"";position:absolute;left:-32px;top:0;bottom:0;width:1px;background:var(--line)}
+.svc:hover{background:none}
+@media (max-width:900px){.svc3{border-bottom:0}.svc,.svc+.svc{padding:32px 0;border-bottom:1px solid var(--line)}.svc+.svc::before{content:none}}
+@media (max-width:760px){.paths a{padding:20px 18px}}
+@media (max-width:700px){
+  footer.site .wrap::before,.egypt .wrap::before,.egypt .wrap::after{left:22px;right:22px}
+  .paths .wrap{width:calc(100% - 44px)}
+  .prose{padding-left:22px;padding-right:22px}
+}
+input[type=range]{margin:0;display:block}
 </style>
 </head>
 <body>

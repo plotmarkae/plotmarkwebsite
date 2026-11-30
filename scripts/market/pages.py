@@ -127,6 +127,44 @@ CSS = '''
 .l-list{margin:0;padding-inline-start:20px;font-size:16px;line-height:1.9}
 .l-why{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
 .l-why div{background:rgba(255,255,255,.86);border-radius:22px;padding:20px 22px}.l-why h3{font-size:17px;margin:0 0 6px}.l-why p{margin:0;color:var(--muted);font-size:14.5px}
+/* alignment and spacing: one rhythm for every generated page */
+.v-grid{align-items:stretch;gap:20px}
+.vf input,.vf select{height:52px}
+.vf>div:not(.full){display:flex;flex-direction:column;gap:6px}
+.vf label,.vf .lbl{line-height:1.5}
+.vf>div:not(.full) .seg2{margin-top:0}
+.vf>div:not(.full) .seg2 button{height:52px}
+.pp-take{margin:0 0 16px}
+.pp-stats{gap:16px;margin:0 0 16px}
+.pp-stats div{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:16px 18px}
+.pp-stats dt{line-height:1.45}
+.pp-stats dd{margin:0}
+.pp-grid,.l-tools{gap:16px}
+.pp-card{padding:20px 22px}
+.pp-card li .v{white-space:nowrap}
+.pp-table{padding:6px 22px}
+.pp-table th,.pp-table td{padding:12px 10px}
+.pp-table th:first-child,.pp-table td:first-child{padding-inline-start:0}
+.pp-table th:last-child,.pp-table td:last-child{padding-inline-end:0}
+.pp-table tbody tr:last-child td{border-bottom:0}
+.sec-h{margin:40px 0 14px!important}
+.sec-gap{margin:32px 0 0}
+.pp-table+.method,.sec-note{margin-top:14px}
+.sec-note{margin-top:32px}
+@media (max-width:640px){
+  .pp-table{padding:4px 18px}
+  .pp-table table,.pp-table tbody,.pp-table tr,.pp-table td{display:block;width:100%}
+  .pp-table thead{display:none}
+  .pp-table tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  .pp-table tbody tr:last-child{border-bottom:0}
+  .pp-table td{padding:3px 0!important;border:0;white-space:normal;text-align:end;overflow:hidden}
+  .pp-table td::before{content:attr(data-label);float:left;margin-inline-end:12px;color:var(--muted);font-size:12px;line-height:1.9;text-align:start}
+  [dir=rtl] .pp-table td::before{float:right}
+  .pp-table td:first-child{font-weight:700;font-size:15px;padding-bottom:6px!important;text-align:start}
+  .pp-table td:first-child::before{content:none}
+  .pp-stats{grid-template-columns:1fr 1fr;gap:12px}
+  .pp-grid,.l-tools{gap:12px}
+}
 @media (max-width:900px){.v-grid{grid-template-columns:1fr}}
 @media (max-width:560px){.vf{grid-template-columns:1fr}.v-facts{grid-template-columns:1fr 1fr}}
 html[lang=ar] body{font-family:'IBM Plex Sans Arabic',Sora,Tahoma,sans-serif}
@@ -251,10 +289,28 @@ def localise_numbers(html_text, lang):
     return ''.join(part if _SKIP.fullmatch(part) else fix(part) for part in _SKIP.split(html_text))
 
 
+def label_cells(html_text):
+    """Copy each table's header names onto its cells as data-label (phones show tables as stacked rows)."""
+    def one(m):
+        tbl = m.group(0)
+        heads = [re.sub(r'<[^>]+>', '', h).strip() for h in re.findall(r'<th\b[^>]*>(.*?)</th>', tbl, re.S)]
+        if not heads: return tbl
+        def row(r):
+            i = [0]
+            def cell(c):
+                k = i[0]; i[0] += 1
+                lab = html.escape(heads[k], quote=True) if k < len(heads) else ''
+                return c.group(0) if 'data-label' in c.group(0) else f'<td data-label="{lab}"' + c.group(1)
+            return re.sub(r'<td\b([^>]*)', cell, r.group(0))
+        return re.sub(r'<tr\b.*?</tr>', row, tbl, flags=re.S)
+    return re.sub(r'<div class="pp-table">.*?</table>', one, html_text, flags=re.S)
+
+
 def write(path, content):
     path = path.lstrip('/')
     lang = path.split('/')[0]
     content = localise_numbers(content, lang)
+    content = label_cells(content)
     full = os.path.join(path, 'index.html') if path else 'index.html'
     os.makedirs(os.path.dirname(full) or '.', exist_ok=True)
     open(full, 'w').write(content)
@@ -580,7 +636,7 @@ def pulse_page(lang, weeks, i, archive=False):
     tk = ''.join(f'<li>{x}</li>' for x in takes(F, lang))
 
     def lst(items, fmt):
-        return '<ol>' + ''.join(f'<li><b>{esc(a["label"])}</b> · {fmt(a)}</li>' for a in items) + '</ol>' if items else '<p class="v-empty">–</p>'
+        return '<ol>' + ''.join(f'<li><b>{esc(a["label"])}</b> <span class="v">· {fmt(a)}</span></li>' for a in items) + '</ol>' if items else '<p class="v-empty">–</p>'
     cards = f'''<div class="pp-grid">
   <div class="pp-card"><h3>{esc(T("p_most_traded"))}</h3>{lst(F["most"], lambda a: f"{a['sales']:,}")}</div>
   <div class="pp-card"><h3>{esc(T("p_yields"))}</h3>{lst(F["yields"], lambda a: f"{a['y1']:.1f}%")}</div>
@@ -597,7 +653,7 @@ def pulse_page(lang, weeks, i, archive=False):
     table = f'''<div class="pp-table"><table><thead><tr><th>{esc(T("col_area"))}</th><th>{esc(T("col_sales90"))}</th><th>{esc(T("col_psf_short"))}</th><th>{esc(T("col_rentflat"))}</th><th>{esc(T("col_change"))}</th></tr></thead><tbody>{rows}</tbody></table></div>'''
     arch = ''
     if lang == 'en' and len(weeks) > 1:
-        arch = '<h2 class="eyebrow" style="margin:26px 0 12px">' + esc(T('p_archive')) + '</h2><div class="pp-arch">' + ''.join(
+        arch = '<h2 class="eyebrow sec-h">' + esc(T('p_archive')) + '</h2><div class="pp-arch">' + ''.join(
             f'<a href="/market-pulse/{x["date"]}/">{esc(fdate(x["date"], lang))}</a>' for x in reversed(weeks) if x['date'] != w['date']) + '</div>'
     main = f'''<main id="top">
 <div class="wrap crumbs"><a href="{url(lang, "home")}">{esc(T("home_crumb"))}</a> / {esc(T("p_eyebrow"))}</div>
@@ -612,10 +668,10 @@ def pulse_page(lang, weeks, i, archive=False):
   <div class="pp-take"><p class="eyebrow">{esc(T("p_take"))}</p><ul>{tk}</ul><small>{esc(T("p_take_note"))}</small></div>
   {stats}
   {cards}
-  <h2 class="eyebrow" style="margin:26px 0 12px">{esc(T("p_comm"))}</h2>
+  <h2 class="eyebrow sec-h">{esc(T("p_comm"))}</h2>
   {table}
   {arch}
-  <p class="method" style="margin-top:22px">{esc(T("p_method"))} <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">{esc(T("dld_open_data"))}</a>.</p>
+  <p class="method sec-note">{esc(T("p_method"))} <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">{esc(T("dld_open_data"))}</a>.</p>
   <p class="method">{esc(T("p_tools"))} <a href="{url(lang, "valuation")}">{esc(T("nav_valuation"))}</a> · <a href="{url(lang, "price-check")}">{esc(T("nav_check"))}</a></p>
 </div></section>
 </main>'''
@@ -908,17 +964,17 @@ def _community_page(name, a, c, weeks, upd, by_sales, by_psf, vdata):
 <section class="block" style="padding-top:0"><div class="wrap">
   <div class="pp-take"><p class="eyebrow">In short</p><ul>{''.join(f"<li>{x}</li>" for x in take)}</ul><small>Medians of registered transactions. Indicative market information, not a valuation or investment advice.</small></div>
   {stats}
-  <h2 class="eyebrow" style="margin:26px 0 12px">Prices by home type, last 90 days</h2>
+  <h2 class="eyebrow sec-h">Prices by home type, last 90 days</h2>
   {table}
   <p class="method">Typical price and size are medians. Rents marked est. are median rent per sq ft for {esc(name)} applied to the typical size, because most Ejari contracts do not record bedrooms.</p>
-  <div class="l-tools" style="margin:24px 0">
+  <div class="l-tools sec-gap">
     <a class="l-tool" href="/valuation/?area={q}"><h3>Value a home in {esc(name)}</h3><p>Price range for your exact size, bedrooms and status, with a PDF report.</p><span>Instant valuation →</span></a>
     <a class="l-tool" href="/price-check/?area={q}"><h3>Is this {esc(name)} price fair?</h3><p>Compare an asking price with what similar homes actually sold for.</p><span>Check a price →</span></a>
     <a class="l-tool" href="/market-pulse/"><h3>Dubai Market Pulse</h3><p>This week's numbers across Dubai, with our reading of them.</p><span>Read this week →</span></a>
   </div>
-  <h2 class="eyebrow" style="margin:26px 0 12px">Questions about {esc(name)}</h2>
+  <h2 class="eyebrow sec-h">Questions about {esc(name)}</h2>
   <div class="pp-grid">{faq_html}</div>
-  <p class="method" style="margin-top:22px">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>; DLD area names combined for {esc(name)}. Gross yield = median annual rent per sq ft ÷ median ready sale price per sq ft.</p>
+  <p class="method sec-note">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>; DLD area names combined for {esc(name)}. Gross yield = median annual rent per sq ft ÷ median ready sale price per sq ft.</p>
   <p class="method">Other communities: {others}</p>
 </div></section>
 </main>'''
