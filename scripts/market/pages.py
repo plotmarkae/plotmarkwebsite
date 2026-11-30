@@ -240,6 +240,7 @@ def write(path, content):
 
 # ------------------------------------------------------------------ tool pages (valuation / price check)
 TOOL_JS = r'''
+function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r[st.type+'|any'];return y&&y.psf&&sz?{med:Math.round(y.psf*sz/1000)*1000,n:y.n}:null}
 (function(){
   var D=JSON.parse(document.getElementById('vdata').textContent||'null'),T=JSON.parse(document.getElementById('tdata').textContent),MODE=document.body.getAttribute('data-mode')||document.getElementById('v-out').getAttribute('data-mode');
   var CRM_URL=T._crm,CRM_KEY=T._key,FORM=T._form,$=function(s){return document.querySelector(s)};
@@ -278,7 +279,7 @@ TOOL_JS = r'''
     if(MODE==='value'){
       if(!a){out.innerHTML='<p class="v-empty">'+T.v_need+'</p>';last=null;return}
       var m=pick(a);if(!m){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(a.label)})+'</p>';last=null;return}
-      var q=m.q,sz=size>=150&&size<=50000?size:q.size,lo=q.p25*sz,mid=q.med*sz,hi=q.p75*sz,r=a.r[st.type+'|'+st.beds]||null;
+      var q=m.q,sz=size>=150&&size<=50000?size:q.size,lo=q.p25*sz,mid=q.med*sz,hi=q.p75*sz,r=rentFor(a,st,sz);
       last={a:a,m:m,size:sz,lo:lo,mid:mid,hi:hi,r:r};
       out.innerHTML='<div class="v-est"><p class="eyebrow">'+esc(T.estimated_value)+'</p><p class="range">'+short(lo)+' – '+short(hi)+'</p><p class="mid">'+esc(T.middle_range)+': <b>'+aed(mid)+'</b>'+(size>=150?'':f(T.for_typical,{size:Math.round(q.size).toLocaleString('en-US')}))+'</p>'+
         '<div class="v-bar" aria-hidden="true"><i></i></div><div class="v-scale"><span>'+esc(T.lower_q)+'</span><span>'+esc(T.upper_q)+'</span></div>'+
@@ -291,7 +292,7 @@ TOOL_JS = r'''
       if(size<150||size>50000){out.innerHTML='<p class="v-empty">'+T.check_size+'</p>';last=null;return}
       var m=pick(a);if(!m){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(a.label)})+'</p>';last=null;return}
       var q=m.q,psf=price/size,diff=100*(psf-q.med)/q.med,key=psf<q.p25?'v_low':psf<=q.med?'v_mid':psf<=q.p75?'v_high':'v_top';
-      var lo=q.p25*0.85,hi=q.p75*1.15,pos=Math.max(2,Math.min(98,100*(psf-lo)/(hi-lo))),r=a.r[st.type+'|'+st.beds]||null;
+      var lo=q.p25*0.85,hi=q.p75*1.15,pos=Math.max(2,Math.min(98,100*(psf-lo)/(hi-lo))),r=rentFor(a,st,size);
       last={a:a,m:m,size:size,price:price,psf:psf,diff:diff,key:key,r:r};
       out.innerHTML='<div class="v-est"><p class="eyebrow">'+esc(T.verdict)+'</p><p class="pc-verdict '+key.replace('_','-')+'">'+esc(T[key])+'</p><p class="pc-say">'+esc(T[key+'_say'])+'</p>'+
         '<div class="pc-gauge" aria-hidden="true"><span class="q" style="left:'+100*(q.p25-lo)/(hi-lo)+'%"></span><span class="q" style="left:'+100*(q.med-lo)/(hi-lo)+'%"></span><span class="q" style="left:'+100*(q.p75-lo)/(hi-lo)+'%"></span><span class="me" style="left:'+pos+'%"></span></div><div class="pc-scale"><span>'+esc(T.lower_prices)+'</span><span>'+esc(T.middle_word)+'</span><span>'+esc(T.higher_prices)+'</span></div>'+
@@ -473,7 +474,7 @@ def pulse_facts(weeks, i):
     prev = weeks[i - 1] if i > 0 else None
     areas = []
     for name, a in (w.get('areas') or {}).items():
-        y1 = (a['apt1_rent'] / a['apt1_price'] * 100) if a.get('apt1_rent') and a.get('apt1_price') else None
+        y1 = a.get('apt_yield') or ((a['apt1_rent'] / a['apt1_price'] * 100) if a.get('apt1_rent') and a.get('apt1_price') else None)
         areas.append({'name': name, 'label': area_label(name), 'sales': a.get('sales', 0), 'psf': a.get('apt_psf'), 'y1': y1})
     active = [a for a in areas if a['psf'] and a['sales'] >= 30]
     return {

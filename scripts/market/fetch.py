@@ -101,10 +101,12 @@ def valuation(sales, rents, period):
         k = raw.upper()
         if k not in names or (names[k].isupper() and not raw.isupper()): names[k] = raw
         return k
-    ids = {}   # DLD AREA_ID -> sales area key; rental records often use older area names
+    from collections import Counter, defaultdict
+    idnames = defaultdict(Counter)   # DLD AREA_ID -> sales area keys seen with it
     for x in sales:
         area = akey(x)
-        if area and x.get('AREA_ID') is not None: ids.setdefault(str(x.get('AREA_ID')), area)
+        aid = str(x.get('AREA_ID') or '').strip()
+        if area and aid and aid not in ('0', 'None'): idnames[aid][area] += 1
         k, b = kind(x), beds(x)
         a = x.get('ACTUAL_AREA') or x.get('PROCEDURE_AREA') or 0
         v = x.get('TRANS_VALUE') or 0
@@ -116,16 +118,22 @@ def valuation(sales, rents, period):
         for bb in (b or 'any', 'any') if b else ('any',):
             for ss in (st, 'all'):
                 groups.setdefault((area, k, bb, ss), []).append((psf, sqft, v))
-    matched = 0
+    # an AREA_ID is trusted only when the sales data use it for one area
+    ids = {aid: c.most_common(1)[0][0] for aid, c in idnames.items() if c.most_common(1)[0][1] >= 0.9 * sum(c.values())}
+    by_name = by_id = 0
     for x in rents:
-        area = ids.get(str(x.get('AREA_ID'))) if x.get('AREA_ID') is not None else None
-        if area: matched += 1
-        else: area = ' '.join((x.get('AREA_EN') or '').split()).upper()
+        area = ' '.join((x.get('AREA_EN') or '').split()).upper()
+        if area in totals: by_name += 1
+        else:
+            area = ids.get(str(x.get('AREA_ID') or '').strip())
+            if area: by_id += 1
         k, b = kind(x), beds(x)
         amt = x.get('ANNUAL_AMOUNT') or 0
         if not area or not k or amt < 5000 or amt > 5000000: continue
+        sz = (x.get('ACTUAL_AREA') or 0) * SQM_TO_SQFT
+        rpsf = amt / sz if sz >= 150 and 10 <= amt / sz <= 1000 else None   # annual rent per sq ft
         for bb in (b, 'any') if b else ('any',):
-            rgroups.setdefault((area, k, bb), []).append(amt)
+            rgroups.setdefault((area, k, bb), []).append((amt, rpsf))
     areas = {}
     for (area, k, b, st), rows in groups.items():
         if len(rows) < 5: continue
@@ -135,15 +143,16 @@ def valuation(sales, rents, period):
         g['g'][f'{k}|{b}|{st}'] = {'n': len(rows), 'p25': q[0], 'med': q[1], 'p75': q[2],
                                    'size': round(statistics.median([r[1] for r in rows])),
                                    'price': round(statistics.median([r[2] for r in rows]))}
-    for (area, k, b), amts in rgroups.items():
-        if area in areas and len(amts) >= 5:
-            areas[area]['r'][f'{k}|{b}'] = {'n': len(amts), 'med': round(statistics.median(amts))}
+    for (area, k, b), rows in rgroups.items():
+        if area in areas and len(rows) >= 5:
+            e = {'n': len(rows), 'med': round(statistics.median([r[0] for r in rows]))}
+            ps = [r[1] for r in rows if r[1]]
+            if len(ps) >= 5: e['psf'] = round(statistics.median(ps), 1)
+            areas[area]['r'][f'{k}|{b}'] = e
     out = sorted((a for a in areas.values() if a['sales'] >= 10), key=lambda a: -a['sales'])
     try:
-        from collections import Counter
-        print('rents matched to sales areas by AREA_ID:', matched, 'of', len(rents), '| areas with rents:', sum(1 for a in out if a['r']), flush=True)
-        print('rent ROOMS sample:', Counter(str(x.get('ROOMS')) for x in rents[:3000]).most_common(8), flush=True)
-        print('rent types sample:', Counter((x.get('PROP_TYPE_EN'), x.get('PROP_SUB_TYPE_EN'), x.get('USAGE_EN')) for x in rents[:3000]).most_common(6), flush=True)
+        print('rents joined: by name', by_name, '| by area id', by_id, '| of', len(rents), '| areas with rents:', sum(1 for a in out if a['r']),
+              '| with apartment rent psf:', sum(1 for a in out if 'psf' in a['r'].get('Apartment|any', {})), flush=True)
     except Exception:
         pass
     return {'generated_at': dt.datetime.utcnow().replace(microsecond=0).isoformat() + 'Z',
@@ -178,6 +187,10 @@ def save_history(out, val):
             if key in g and g[key].get('price'): row[name] = g[key]['price']
         for key, name in (('Apartment|1', 'apt1_rent'), ('Apartment|2', 'apt2_rent')):
             if key in a['r']: row[name] = a['r'][key]['med']
+        ra, ga = a['r'].get('Apartment|any', {}), g.get('Apartment|any|ready') or g.get('Apartment|any|all')
+        if ra.get('psf') and ra['n'] >= 10:
+            row['apt_rent_psf'] = ra['psf']
+            if ga and ga.get('n', 0) >= 10: row['apt_yield'] = round(100 * ra['psf'] / ga['med'], 2)
         snap['areas'][a['name']] = row
     hist['weeks'] = [w for w in hist['weeks'] if w.get('date') != snap['date']] + [snap]
     hist['weeks'].sort(key=lambda w: w['date'])
