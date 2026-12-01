@@ -25,22 +25,10 @@ KEEP_DAYS = 21
 MAX_ITEMS = 90
 
 # (source name, feed url, property_only)  property_only=True: every item is about property.
+# Most Gulf publishers block automated feed readers (403/404), so Google News searches below do most of the work.
 FEEDS = [
     ('The National', 'https://www.thenationalnews.com/arc/outboundfeeds/rss/category/business/property/?outputType=xml', True),
-    ('Khaleej Times', 'https://www.khaleejtimes.com/arc/outboundfeeds/rss/category/business/realty/?outputType=xml', True),
-    ('Khaleej Times', 'https://www.khaleejtimes.com/arc/outboundfeeds/rss/?outputType=xml', False),
-    ('Arabian Business', 'https://www.arabianbusiness.com/industries/real-estate/feed', True),
-    ('Gulf Business', 'https://gulfbusiness.com/section/industry/real-estate/feed/', True),
-    ('Gulf Business', 'https://gulfbusiness.com/feed/', False),
-    ('Gulf News', 'https://gulfnews.com/api/v1/collections/property.rss', True),
     ('Gulf News', 'https://gulfnews.com/feed', False),
-    ('Al Arabiya English', 'https://english.alarabiya.net/business/property/sitemap.xml', True),
-    ('Zawya', 'https://www.zawya.com/sitemaps/en/real-estate/news.xml', True),
-    ('Arab News', 'https://www.arabnews.com/cat/3/rss.xml', False),
-    ('Times of Oman', 'https://timesofoman.com/feed/business-property', True),
-    ('Gulf Times', 'https://www.gulf-times.com/rss/business', False),
-    ('The Peninsula', 'https://thepeninsulaqatar.com/rss/business', False),
-    ('Construction Week', 'https://www.constructionweekonline.com/feed', False),
 ]
 # Google News searches fill gaps (each item still opens the original publisher's article).
 GOOGLE = [
