@@ -355,6 +355,29 @@ def build(items):
     print(f'news page: {len(items)} headlines')
 
 
+def hide_news():
+    """No headlines: remove the News page and every link to it, so visitors never see an empty section."""
+    import glob, shutil
+    shutil.rmtree('news', ignore_errors=True)
+    n = 0
+    for f in glob.glob('**/*.html', recursive=True):
+        if f.startswith(('scripts/', '.git/', '_site/')):
+            continue
+        s = open(f, encoding='utf-8').read()
+        o = s
+        s = re.sub(r'\n\s*<a href="/news/"( aria-current="page")?>News</a>', '', s)
+        s = s.replace('<li><a href="/news/">Gulf property news</a></li>', '')
+        s = s.replace(', or read today\'s <a href="/news/">Gulf property news</a>', '')
+        if s != o:
+            open(f, 'w', encoding='utf-8').write(s)
+            n += 1
+    for f, rx in (('sitemap.xml', r'\s*<url>\s*<loc>https://plotmark\.ae/news/</loc>.*?</url>'), ('llms.txt', r'\n- \[Gulf property news\][^\n]*')):
+        if os.path.exists(f):
+            s = open(f, encoding='utf-8').read()
+            open(f, 'w', encoding='utf-8').write(re.sub(rx, '', s, flags=re.S))
+    print(f'news: no headlines, News hidden on {n} pages')
+
+
 def main():
     fresh = []
     try:
@@ -367,6 +390,9 @@ def main():
     print('by country:', dict(Counter(i['country'] for i in items)), '| by topic:', dict(Counter(i['topic'] for i in items)))
     for i in items[:40]:
         print('  ', i['date'][:16], '|', i['country'], '|', i['topic'], '|', i['source'], '|', i['title'][:110])
+    if not items:
+        hide_news()
+        return
     build(items)
 
 
