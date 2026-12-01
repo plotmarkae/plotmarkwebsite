@@ -168,7 +168,7 @@ def collect():
         try:
             got = parse(get(url))
         except Exception as e:
-            log.append(f'  - {name or "Google News"}: failed ({type(e).__name__}) {url[:90]}')
+            log.append(f'  - {name or "Google News"}: failed ({type(e).__name__} {getattr(e, "code", "")}) {url[:90]}')
             continue
         kept = 0
         for x in got:
@@ -339,6 +339,11 @@ def main():
     except Exception as e:
         print('news collection failed:', e)
     items = merge(fresh, previous())
+    from collections import Counter
+    print('by source:', dict(Counter(i['source'] for i in items).most_common(25)))
+    print('by country:', dict(Counter(i['country'] for i in items)), '| by topic:', dict(Counter(i['topic'] for i in items)))
+    for i in items[:40]:
+        print('  ', i['date'][:16], '|', i['country'], '|', i['topic'], '|', i['source'], '|', i['title'][:110])
     build(items)
 
 
