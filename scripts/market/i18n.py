@@ -662,3 +662,7 @@ def area_tr(label, lang):
         return label
     return AR_AREAS.get(label.strip().lower(), label)
 
+# Short search descriptions (Google shows about 155 characters).
+S['en'].update({'meta_l': 'Plotmark Real Estate: data-driven brokerage in Dubai. Every price backed by Dubai Land Department sales and rents, for buying, selling and renting.'})
+S['ru'].update({'meta_l': 'Plotmark Real Estate — брокер в Дубае, опирающийся на данные: каждая цена подтверждена сделками и арендой Земельного департамента Дубая.'})
+

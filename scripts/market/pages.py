@@ -880,7 +880,8 @@ CONTACT_JS = r'''
 def landing_page(lang, weeks):
     T = lambda k, **kw: t(lang, k, **kw)
     path = url(lang, 'home')
-    title = f'Plotmark | {T("meta_lt") if "meta_lt" in S[lang] else T("l_eyebrow")}'
+    brand = 'بلوت مارك للعقارات' if lang == 'ar' else 'Plotmark Real Estate'
+    title = f'{brand} | {T("meta_lt") if "meta_lt" in S[lang] else T("l_eyebrow").replace("بلوت مارك للعقارات · ", "")}'
     desc = T('meta_l') if 'meta_l' in S[lang] else T('l_lead')
     ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": title, "url": SITE + path, "inLanguage": META[lang]['hl'], "about": {"@id": SITE + "/#agency"}, "description": desc,
            "isPartOf": {"@id": SITE + "/#website"}, "dateModified": (weeks[-1]['date'] if weeks else None)}]
