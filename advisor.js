@@ -7,7 +7,7 @@
    New CRM leads also trigger a WhatsApp alert to the owner from inside the database (key never on the website). */
 (function () {
   if (window.__plotmarkAdvisor) return; window.__plotmarkAdvisor = 1;
-  var WA = '971569716661';
+  var WA = '971522881983';
   var FORM = 'https://formspree.io/f/xvkadeey', CRM = 'https://xkyxwfdgnkvmmwanegax.supabase.co', KEY = 'sb_publishable_haAnDdVKW9zlIZZa32TQHw_lWCAjMmF';
   var L = (document.documentElement.lang || 'en').slice(0, 2), RTL = document.documentElement.dir === 'rtl';
   var S = {
