@@ -3,6 +3,7 @@
 # - Every Monday (and any commit message containing [market]) the Dubai market
 #   trends page is refreshed from Dubai Land Department open data.
 # - "Run workflow" on the Actions tab does a manual refresh + publish.
+# - Every 3 hours the site republishes with the latest Gulf property news (/news/).
 # - Each refresh appends that week's figures to market-data/history.json and
 #   commits it, so Plotmark builds its own price history over time.
 name: Publish site
@@ -11,7 +12,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 3 * * 1'   # Mondays 07:17 Dubai time
+    - cron: '17 3 * * 1'   # Mondays 07:17 Dubai time: market data refresh
+    - cron: '41 */3 * * *' # every 3 hours: Gulf property news
   workflow_dispatch:
 
 permissions:
@@ -35,13 +37,13 @@ jobs:
           python-version: '3.12'
 
       - name: Refresh market data
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[market]')
+        if: (github.event_name == 'schedule' && github.event.schedule == '17 3 * * 1') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[market]'))
         continue-on-error: true   # if DLD is down, render.py falls back to the live data.json
         timeout-minutes: 100
         run: python3 scripts/market/fetch.py
 
       - name: Save weekly market history to the repo
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[market]')
+        if: (github.event_name == 'schedule' && github.event.schedule == '17 3 * * 1') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[market]'))
         continue-on-error: true
         run: |
           if [ -f market-data/history.json ]; then
@@ -53,6 +55,11 @@ jobs:
 
       - name: Render market page
         run: python3 scripts/market/render.py
+
+      - name: Gulf property news
+        continue-on-error: true   # if feeds fail, the page keeps the previous headlines
+        timeout-minutes: 10
+        run: python3 scripts/news/news.py
 
       - name: Assemble site
         run: |
@@ -77,6 +84,7 @@ jobs:
   # Tell Bing / IndexNow (used by ChatGPT search and Copilot) which pages changed
   indexnow:
     needs: deploy
+    if: github.event.schedule != '41 */3 * * *'   # skip the 3-hourly news runs
     runs-on: ubuntu-latest
     steps:
       - name: Ping IndexNow with every page in the sitemap
