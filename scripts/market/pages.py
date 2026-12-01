@@ -311,8 +311,9 @@ def localise_numbers(html_text, lang):
         if lang == 'zh':   # 95.4bn -> 954亿
             txt = re.sub(r'AED (\d+(?:\.\d+)?)bn', lambda m: f'AED {float(m.group(1)) * 10:,.0f}亿', txt)
             return txt
-        if lang == 'ar':
-            return re.sub(r'AED (\d+(?:\.\d+)?)bn', r'AED \1 مليار', txt)
+        if lang == 'ar':   # Gulf style: amount first, then the currency word (1,959 درهم; 95.2 مليار درهم)
+            txt = re.sub(r'AED (\d+(?:\.\d+)?)bn', r'\1 مليار درهم', txt)
+            return re.sub(r'AED (\d[\d,]*(?:\.\d+)?)', r'\1 درهم', txt)
         txt = re.sub(r'AED (\d+(?:\.\d+)?)bn', r'AED \1 млрд', txt)
         txt = re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '\u00a0', txt)   # 33,678 -> 33 678
         txt = re.sub(r'(?<=\d)\.(?=\d)', ',', txt)                  # 10.4% -> 10,4%
@@ -359,10 +360,12 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
   var LG=document.documentElement.lang||'en',LOC=LG.indexOf('ru')===0?'ru-RU':'en-US';
   function nf(n){return Math.round(n).toLocaleString(LOC)}
   function dec(v,d){var s=v.toFixed(d);return LOC==='ru-RU'?s.replace('.',','):s}
-  function aed(n){return 'AED '+nf(n)}
+  var AR=LG.indexOf('ar')===0;
+  function aed(n){return AR?nf(n)+' درهم':'AED '+nf(n)}
   function short(n){
     if(LG.indexOf('zh')===0)return 'AED '+(n>=1e8?dec(n/1e8,2).replace(/\.?0+$/,'')+'亿':nf(n/1e4)+'万');
     var M={ar:[' مليون',' ألف'],ru:[' млн',' тыс.']}[LG.slice(0,2)]||['M','K'];
+    if(AR)return (n>=1e6?dec(n/1e6,2).replace(/[.,]?0+$/,'')+M[0]:nf(n/1e3)+M[1])+' درهم';
     return n>=1e6?'AED '+dec(n/1e6,2).replace(/[.,]?0+$/,'')+M[0]:'AED '+nf(n/1e3)+M[1]}
   function fd(s){var p=String(s).slice(0,10).split('-');return T.date_fmt.replace('{d}',+p[2]).replace('{m}',T.months[+p[1]-1]).replace('{y}',p[0])}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
