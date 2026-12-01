@@ -63,6 +63,22 @@ COUNTRIES = [
     ('Bahrain', r"Bahrain|Manama"),
     ('Kuwait', r"Kuwait"),
 ]
+# Publications shown (Gulf newspapers and business titles, plus major international business press).
+TRUSTED = ['khaleej times', 'gulf news', 'the national', 'arabian business', 'gulf business', 'zawya', 'gulf today', 'emirates 24',
+           'wam', 'emirates news agency', 'construction week', 'meed', 'agbi', 'arab news', 'saudi gazette', 'argaam', 'asharq al-awsat',
+           'al arabiya', 'gulf times', 'the peninsula', 'qatar tribune', 'times of oman', 'muscat daily', 'oman observer', 'oman daily observer',
+           'gulf daily news', 'daily tribune', 'news of bahrain', 'arab times', 'kuwait times', 'bloomberg', 'reuters', 'financial times',
+           'cnbc', 'forbes middle east', 'property finder', 'bayut', 'dubai land department', 'dubai media office', 'esquire middle east',
+           'time out dubai', 'what\'s on', 'the national news', 'gulf insider', 'trade arabia', 'tradearabia', 'semafor', 'economy middle east',
+           'entrepreneur middle east', 'arabian gulf business insight', 'mubasher', 'al bawaba', 'alkhaleej', 'al khaleej', 'al bayan', 'al ittihad',
+           'emarat al youm', 'aleqtisadiah', 'okaz', 'al riyadh', 'sabq', 'al-watan', 'al watan', 'al raya', 'al sharq', 'al rai']
+
+
+def trusted(src):
+    s = (src or '').lower()
+    return any(t in s for t in TRUSTED)
+
+
 GCC_HINT = re.compile(r"\b(GCC|Gulf|Middle East|MENA)\b", re.I)
 
 TOPICS = [
@@ -164,7 +180,10 @@ def collect():
     now = dt.datetime.now(dt.timezone.utc)
     items, log = [], []
     sources = [(n, u, p, False) for n, u, p in FEEDS] + [(None, GOOGLE_URL.format(q=urllib.request.quote(q)), False, True) for q in GOOGLE]
+    import time
     for name, url, prop_only, google in sources:
+        if google:
+            time.sleep(3)
         try:
             got = parse(get(url))
         except Exception as e:
@@ -182,7 +201,7 @@ def collect():
                 if m:
                     title, src = m.group(1).strip(), m.group(2).strip()
                 src = x.get('source') or src or 'News'
-                if re.search(r'plotmark', src, re.I):
+                if re.search(r'plotmark', src, re.I) or not trusted(src):
                     continue
             d = when(x['date'])
             if not d or (now - d).days > KEEP_DAYS or d > now + dt.timedelta(hours=6):
@@ -204,17 +223,20 @@ def collect():
     return items
 
 
+def similar(a, b):
+    a, b = set(norm(a).split()), set(norm(b).split())
+    return bool(a and b) and len(a & b) / len(a | b) >= 0.7
+
+
 def merge(new, old):
     now = dt.datetime.now(dt.timezone.utc)
-    seen, out = {}, []
-    # publisher links win over Google redirect links for the same headline
+    out = []
+    # publisher links win over Google redirect links for the same headline; near-identical headlines appear once
     for it in sorted(new + old, key=lambda i: 'news.google.com' in i['url']):
-        k = norm(it['title'])[:80]
-        if k in seen:
+        if (now - dt.datetime.fromisoformat(it['date'])).days > KEEP_DAYS or not trusted(it['source']):
             continue
-        if (now - dt.datetime.fromisoformat(it['date'])).days > KEEP_DAYS:
+        if any(similar(it['title'], o['title']) for o in out):
             continue
-        seen[k] = 1
         out.append(it)
     out.sort(key=lambda i: i['date'], reverse=True)
     return out[:MAX_ITEMS]
