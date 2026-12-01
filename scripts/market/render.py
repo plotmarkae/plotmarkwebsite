@@ -294,6 +294,12 @@ def seo_files(data, weeks):
     S = 'https://plotmark.ae'
     today = (data or {}).get('generated_at', dt.datetime.now(dt.timezone.utc).isoformat())[:10]
     urls = [(p, lm or today) for p, lm in STATIC_PAGES]
+    import glob as _g   # dated insights articles (weekly market notes) are picked up automatically
+    for _f in sorted(_g.glob('insights/*/index.html')):
+        _p = '/' + _f[:-len('index.html')]
+        if all(_p != u for u, _ in urls):
+            _m = re.search(r'<time datetime="(\d{4}-\d{2}-\d{2})"', open(_f).read())
+            urls.append((_p, _m.group(1) if _m else today))
     for group in LANG_SETS.values():
         for hl, p in group.items():
             if p != '/': urls.append((p, today))

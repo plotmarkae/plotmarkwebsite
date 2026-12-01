@@ -201,6 +201,7 @@ def collect():
                 if m:
                     title, src = m.group(1).strip(), m.group(2).strip()
                 src = x.get('source') or src or 'News'
+                src = re.sub(r'\.(com|ae|net|org)$', '', src.strip(), flags=re.I)
                 if re.search(r'plotmark', src, re.I) or not trusted(src):
                     continue
             d = when(x['date'])
