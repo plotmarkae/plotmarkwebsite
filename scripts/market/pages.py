@@ -14,7 +14,7 @@ import os
 import re
 import urllib.parse
 
-from i18n import LANGS, META, S, t, fdate
+from i18n import LANGS, META, S, t, fdate, area_tr, AR_AREAS
 
 SITE = 'https://plotmark.ae'
 PATHS = {'home': '/', 'valuation': '/valuation/', 'price-check': '/price-check/', 'rent-check': '/rent-check/', 'market-pulse': '/market-pulse/'}
@@ -376,7 +376,8 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
     var sel=$('#v-area'),pop=[],rest=[];
     D.areas.forEach(function(a,i){(a.label.indexOf('(')>0||i<12?pop:rest).push(a)});
     rest.sort(function(a,b){return a.label.localeCompare(b.label)});
-    function opts(l){return l.filter(function(a){return MODE==='rent'?(a.rm||Object.keys(a.r).length):MODE==='check'?!a.ro:true}).map(function(a){return '<option value="'+esc(a.name)+'">'+esc(a.label+(a.ro&&MODE==='value'?T.ro_suffix:''))+'</option>'}).join('')}
+    function AL(a){return (T._areas&&T._areas[(a.label||'').toLowerCase()])||a.label}
+    function opts(l){return l.filter(function(a){return MODE==='rent'?(a.rm||Object.keys(a.r).length):MODE==='check'?!a.ro:true}).map(function(a){return '<option value="'+esc(a.name)+'">'+esc(AL(a)+(a.ro&&MODE==='value'?T.ro_suffix:''))+'</option>'}).join('')}
     sel.innerHTML='<option value="">'+esc(T.choose_community)+'</option><optgroup label="'+esc(T.most_traded)+'">'+opts(pop)+'</optgroup><optgroup label="'+esc(T.all_az)+'">'+opts(rest)+'</optgroup>';
     try{var qa=new URLSearchParams(location.search).get('area');if(qa){sel.value=qa;if(sel.value===qa)setTimeout(function(){sel.dispatchEvent(new Event('input'))},0)}}catch(e){}
   }
@@ -428,8 +429,8 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
   function basisE(e,a){
     var yt=(a.w||e.ytd)&&D.period_ytd,fr=(yt||(e.how==='building'&&D.period_ytd))?D.period_ytd[0]:D.period_sales[0],to=D.period_sales[1];
     var t=e.how==='building'?f(T.basis_building,{n:nf(e.n),bld:esc(e.bld),from:fd(fr),to:fd(to)}):
-      e.how==='model'?f(T.basis_model,{n:nf(e.n),what:whatTxt(e),area:esc(a.label),from:fd(fr),to:fd(to)}):
-      f(T.basis,{n:e.n,what:e.what,area:esc(a.label),from:fd(fr),to:fd(to)})+(e.exact?'':T.wider);
+      e.how==='model'?f(T.basis_model,{n:nf(e.n),what:whatTxt(e),area:esc(AL(a)),from:fd(fr),to:fd(to)}):
+      f(T.basis,{n:e.n,what:e.what,area:esc(AL(a)),from:fd(fr),to:fd(to)})+(e.exact?'':T.wider);
     return t+(yt?f(T.since_jan,{from:fd(D.period_ytd[0])}):'');
   }
   function fhNote(a){var v=a.fh&&typeof a.fh==='object'?a.fh[st.type]:null;return v==='no'?'<p class="v-basis v-fh">'+esc(T.fh_no)+'</p>':a.fh==='mixed'?'<p class="v-basis v-fh">'+esc(T.fh_mixed)+'</p>':''}
@@ -462,12 +463,12 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
       var cur=num($('#v-rent').value);
       if(!a||!size||!cur){out.innerHTML='<p class="v-empty">'+T.r_need+'</p>';last=null;return}
       if(size<150||size>50000){out.innerHTML='<p class="v-empty">'+T.check_size+'</p>';last=null;return}
-      var re=rentEst(a,size);if(!re){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(a.label)})+'</p>';last=null;return}
+      var re=rentEst(a,size);if(!re){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(AL(a))})+'</p>';last=null;return}
       var gap=(re.med-cur)/re.med,band=gap<=0.10?0:gap<=0.20?5:gap<=0.30?10:gap<=0.40?15:20,pc=Math.round(Math.abs(gap)*100);
       last={a:a,size:size,rent:cur,re:re,band:band,gap:gap};
       out.innerHTML='<div class="v-est"><p class="eyebrow">'+esc(T.r_market)+'</p><p class="range">'+short(re.lo)+' – '+short(re.hi)+'</p><p class="mid">'+esc(T.middle_range)+': <b>'+aed(re.med)+'</b>'+esc(T.per_year)+'</p>'+
         '<dl class="v-facts"><div><dt>'+esc(T.r_yours)+'</dt><dd>'+aed(cur)+'</dd></div><div><dt>'+esc(T.r_vs)+'</dt><dd>'+(gap>=0?f(T.r_below,{p:pc}):f(T.r_above,{p:pc}))+'</dd></div><div><dt>'+esc(T.r_max)+'</dt><dd>'+(band?f(T.r_max_amt,{pct:band,amt:aed(cur*band/100)}):esc(T.r_none))+'</dd></div></dl>'+
-        '<p class="v-basis">'+f(T.rent_basis,{n:nf(re.n),area:esc(a.label),from:fd(D.period_rents[0]),to:fd(D.period_rents[1])})+'</p>'+
+        '<p class="v-basis">'+f(T.rent_basis,{n:nf(re.n),area:esc(AL(a)),from:fd(D.period_rents[0]),to:fd(D.period_rents[1])})+'</p>'+
         '<p class="v-basis">'+esc(T.r_rule_note)+'</p><p class="v-basis">'+esc(T.r_official)+' <a href="https://dubailand.gov.ae/en/eservices/rental-index/" rel="noopener">'+esc(T.r_official_link)+'</a>.</p>'+fhNote(a)+'</div>';
       return;
     }
@@ -478,10 +479,10 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
       if(sz&&!a.ro)e=est(a,sz);
       if(!e){
         var re2=sz?rentEst(a,sz):null;
-        if(!re2){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(a.label)})+(size?'':' '+T.v_need)+'</p>';last=null;return}
+        if(!re2){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(AL(a))})+(size?'':' '+T.v_need)+'</p>';last=null;return}
         last={a:a,size:sz,ro:true,re:re2,lo:re2.lo,hi:re2.hi,mid:re2.med};
         out.innerHTML='<div class="v-est"><p class="eyebrow">'+esc(T.est_rent)+'</p><p class="range">'+short(re2.lo)+' – '+short(re2.hi)+'</p><p class="mid">'+esc(T.middle_range)+': <b>'+aed(re2.med)+'</b>'+esc(T.per_year)+'</p>'+
-          '<p class="v-basis">'+esc(T.ro_note)+'</p><p class="v-basis">'+f(T.rent_basis,{n:nf(re2.n),area:esc(a.label),from:fd(D.period_rents[0]),to:fd(D.period_rents[1])})+'</p>'+fhNote(a)+'</div>';
+          '<p class="v-basis">'+esc(T.ro_note)+'</p><p class="v-basis">'+f(T.rent_basis,{n:nf(re2.n),area:esc(AL(a)),from:fd(D.period_rents[0]),to:fd(D.period_rents[1])})+'</p>'+fhNote(a)+'</div>';
         return;
       }
       var r=rentEst(a,sz);
@@ -496,7 +497,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
       if(!a||!size||!price){out.innerHTML='<p class="v-empty">'+T.c_need+'</p>';last=null;return}
       if(size<150||size>50000){out.innerHTML='<p class="v-empty">'+T.check_size+'</p>';last=null;return}
       var e3=a.ro?null:est(a,size),gq3=pick(a);
-      if(!e3){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(a.label)})+'</p>';last=null;return}
+      if(!e3){out.innerHTML='<p class="v-empty">'+f(T.not_enough,{area:esc(AL(a))})+'</p>';last=null;return}
       var psf=price/size,diff=100*(price/e3.mid-1),key=price<e3.lo?'v_low':price<=e3.mid?'v_mid':price<=e3.hi?'v_high':'v_top';
       var lo=e3.lo*0.85,hi=e3.hi*1.15,pos=Math.max(2,Math.min(98,100*(price-lo)/(hi-lo))),r3=rentEst(a,size);
       last={a:a,m:gq3,e:e3,size:size,price:price,psf:psf,diff:diff,key:key,r:r3};
@@ -550,8 +551,8 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
     $('#report').innerHTML='<div class="rep-actions"><button class="btn btn-ink" id="rep-print" type="button">'+esc(T.save_pdf)+'</button><button class="btn btn-line" id="rep-close" type="button" style="background:#fff">'+esc(T.close)+'</button></div><div class="rep-page">'+
       '<div class="rep-head"><div><span class="wm">plotmark<i></i></span><small>'+esc(T.report_contact)+'</small></div><div style="text-align:end"><h1>'+esc(MODE==='value'?T.report_title_value:T.report_title_check)+'</h1><small>'+esc(f(T.report_prepared,{name:name,date:fd(iso)}))+'</small></div></div>'+
       '<h2>'+esc(T.report_property)+'</h2>'+prop+'<h2>'+esc(T.report_result)+'</h2>'+res+'<p style="font-size:12.5px;color:#776C61">'+basis(m,a)+'</p>'+
-      (rows?'<h2>'+esc(f(T.report_breakdown,{area:a.label}))+'</h2><table><tr><th>'+esc(T.col_beds)+'</th><th>'+esc(T.col_status)+'</th><th>'+esc(T.col_psf)+'</th><th>'+esc(T.col_range)+'</th><th>'+esc(T.col_sales)+'</th></tr>'+rows+'</table>':'')+
-      (rrows?'<h2>'+esc(f(T.report_rents,{area:a.label}))+'</h2><table><tr><th>'+esc(T.col_beds)+'</th><th>'+esc(T.col_rent)+'</th><th>'+esc(T.col_contracts)+'</th></tr>'+rrows+'</table>':'')+
+      (rows?'<h2>'+esc(f(T.report_breakdown,{area:AL(a)}))+'</h2><table><tr><th>'+esc(T.col_beds)+'</th><th>'+esc(T.col_status)+'</th><th>'+esc(T.col_psf)+'</th><th>'+esc(T.col_range)+'</th><th>'+esc(T.col_sales)+'</th></tr>'+rows+'</table>':'')+
+      (rrows?'<h2>'+esc(f(T.report_rents,{area:AL(a)}))+'</h2><table><tr><th>'+esc(T.col_beds)+'</th><th>'+esc(T.col_rent)+'</th><th>'+esc(T.col_contracts)+'</th></tr>'+rrows+'</table>':'')+
       '<p class="rep-note">'+esc(T.report_method)+'</p></div>';
     $('#report').classList.add('on');$('#report').scrollTop=0;
   }
@@ -579,6 +580,7 @@ def js_strings(lang, mode):
     d.update(S[lang])
     d.update(_crm=CRM_URL, _key=CRM_KEY, _form=FORMSPREE, _lang=META[lang]['name'],
              _subject={'value': 'Valuation', 'check': 'Price check', 'rent': 'Rent check'}[mode] + f' from plotmark.ae ({META[lang]["name"]})',
+             _areas=(AR_AREAS if lang == 'ar' else {}),
              _mode_label={'value': 'Valuation', 'check': 'Price check', 'rent': 'Rent check'}[mode] + (f' [{META[lang]["name"]} site]' if lang != 'en' else ''))
     return json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
 
@@ -754,11 +756,11 @@ def takes(F, lang):
     d = F['w']['dubai']
     out = [T('t_offplan', pct=d['offplan_share'], n=f"{d['sales_count']:,}")]
     if F['most']:
-        out.append(T('t_most', area=esc(F['most'][0]['label']), n=f"{F['most'][0]['sales']:,}"))
+        out.append(T('t_most', area=esc(area_tr(F['most'][0]['label'], lang)), n=f"{F['most'][0]['sales']:,}"))
     if F['yields']:
-        out.append(T('t_yield', area=esc(F['yields'][0]['label']), y=f"{F['yields'][0]['y1']:.1f}"))
+        out.append(T('t_yield', area=esc(area_tr(F['yields'][0]['label'], lang)), y=f"{F['yields'][0]['y1']:.1f}"))
     if F['cheap']:
-        out.append(T('t_cheap', area=esc(F['cheap'][0]['label']), psf=aed(F['cheap'][0]['psf'])))
+        out.append(T('t_cheap', area=esc(area_tr(F['cheap'][0]['label'], lang)), psf=aed(F['cheap'][0]['psf'])))
     if F['prev']:
         c = pct_change(d['median_psf_units'], F['prev']['dubai'].get('median_psf_units'))
         if c is None or abs(c) < 0.5:
@@ -810,7 +812,7 @@ def pulse_page(lang, weeks, i, archive=False):
     tk = ''.join(f'<li>{x}</li>' for x in takes(F, lang))
 
     def lst(items, fmt):
-        return '<ol>' + ''.join(f'<li><b>{esc(a["label"])}</b> <span class="v">· {fmt(a)}</span></li>' for a in items) + '</ol>' if items else '<p class="v-empty">–</p>'
+        return '<ol>' + ''.join(f'<li><b>{esc(area_tr(a["label"], lang))}</b> <span class="v">· {fmt(a)}</span></li>' for a in items) + '</ol>' if items else '<p class="v-empty">–</p>'
     cards = f'''<div class="pp-grid">
   <div class="pp-card"><h3>{esc(T("p_most_traded"))}</h3>{lst(F["most"], lambda a: f"{a['sales']:,}")}</div>
   <div class="pp-card"><h3>{esc(T("p_yields"))}</h3>{lst(F["yields"], lambda a: f"{a['y1']:.1f}%")}</div>
@@ -822,7 +824,7 @@ def pulse_page(lang, weeks, i, archive=False):
         pc = prev and prev.get('communities', {}).get(name, {}).get('psf')
         ch = pct_change(c.get('psf'), pc) if pc else None
         chs = f'<span class="{"up" if ch >= 0 else "down"}">{"+" if ch >= 0 else ""}{ch:.1f}%</span>' if ch is not None else '–'
-        nm = f'<a href="{community_slug(name)}">{esc(name)}</a>' if lang == 'en' and name in BLURBS else esc(name)
+        nm = f'<a href="{community_slug(name)}">{esc(name)}</a>' if lang == 'en' and name in BLURBS else esc(area_tr(name, lang))
         rows += f'<tr><td>{nm}</td><td>{(c.get("sales") or 0):,}</td><td>{aed(c["psf"]) if c.get("psf") else "–"}</td><td>{aed(c["rent_flat"]) if c.get("rent_flat") else "–"}</td><td>{chs}</td></tr>'
     table = f'''<div class="pp-table"><table><thead><tr><th>{esc(T("col_area"))}</th><th>{esc(T("col_sales90"))}</th><th>{esc(T("col_psf_short"))}</th><th>{esc(T("col_rentflat"))}</th><th>{esc(T("col_change"))}</th></tr></thead><tbody>{rows}</tbody></table></div>'''
     arch = ''
