@@ -252,6 +252,11 @@ def save_history(out, val):
         hist = json.load(open(path))
     except Exception:
         hist = {'about': 'Weekly snapshots of Dubai Land Department figures, saved by Plotmark every Monday.', 'weeks': []}
+    try:   # history uses the same community figures as the community pages
+        from align import align_communities
+        align_communities(out, val)
+    except Exception as e:
+        print('community alignment skipped:', e)
     d = out['dubai']
     snap = {'date': out['generated_at'][:10],
             'period_sales': d.get('period_sales'), 'period_rents': d.get('period_rents'),

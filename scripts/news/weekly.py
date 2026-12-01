@@ -63,7 +63,7 @@ def build(date=None, read=None):
 
     bullets = [f'<li><strong>{d["sales_count"]:,} sales</strong> registered in the last 90 days ({s0:%-d %b} to {s1:%-d %b}), worth AED {d["sales_value"] / 1e9:.1f} billion{chg("sales_count")}.</li>',
                f'<li><strong>{d["offplan_share"]}% off-plan:</strong> six in ten sales are homes still being built.</li>' if d['offplan_share'] >= 55 else f'<li><strong>{d["offplan_share"]}% off-plan</strong> share of sales.</li>',
-               f'<li><strong>AED {d["median_psf_units"]:,} per sq ft</strong> median apartment price; <strong>AED {d["median_rent_flats"]:,} a year</strong> median rent on new flat contracts.</li>']
+               f'<li><strong>AED {d["median_psf_units"]:,} per sq ft</strong> median apartment price; <strong>AED {d["median_rent_flats"]:,} a year</strong> median flat rent on Ejari contracts in the last 30 days.</li>']
     if last_full:
         tail = f'; {mname(part)} so far: {part["sales"]:,} (late registrations still arriving)' if part else ''
         bullets.append(f'<li>{mname(last_full)} closed with <strong>{last_full["sales"]:,} sales</strong>{tail}.</li>')
@@ -81,10 +81,10 @@ def build(date=None, read=None):
 <div class="takeaways"><h2>In short</h2><ul>
 {chr(10).join(bullets)}</ul></div>
 {read_html}<h2>The eight communities we cover</h2>
-<div style="overflow-x:auto"><table><thead><tr><th>Community</th><th>Sales, 90 days</th><th>AED / sq ft</th><th>Off-plan</th><th>Flat rent, AED / year</th></tr></thead><tbody>
+<div style="overflow-x:auto"><table><thead><tr><th>Community</th><th>All sales, 90 days</th><th>AED / sq ft, apartments</th><th>Off-plan, homes</th><th>Flat rent, AED / year</th></tr></thead><tbody>
 {comm_rows}
 </tbody></table></div>
-<h2>Most traded areas</h2>
+<h2>Most traded areas (home sales)</h2>
 <ol>{most_li}</ol>
 <h2>Highest gross yields</h2>
 <p style="font-size:14px;color:#6B6259;margin-top:-6px">Apartments, areas with 300 or more sales in 90 days.</p>

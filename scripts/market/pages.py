@@ -433,7 +433,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
     var yt=(a.w||e.ytd)&&D.period_ytd,fr=(yt||(e.how==='building'&&D.period_ytd))?D.period_ytd[0]:D.period_sales[0],to=D.period_sales[1];
     var t=e.how==='building'?f(T.basis_building,{n:nf(e.n),bld:esc(e.bld),from:fd(fr),to:fd(to)}):
       e.how==='model'?f(T.basis_model,{n:nf(e.n),what:whatTxt(e),area:esc(AL(a)),from:fd(fr),to:fd(to)}):
-      f(T.basis,{n:e.n,what:e.what,area:esc(AL(a)),from:fd(fr),to:fd(to)})+(e.exact?'':T.wider);
+      f(T.basis,{n:nf(e.n),what:e.what,area:esc(AL(a)),from:fd(fr),to:fd(to)})+(e.exact?'':T.wider);
     return t+(yt?f(T.since_jan,{from:fd(D.period_ytd[0])}):'');
   }
   function fhNote(a){var v=a.fh&&typeof a.fh==='object'?a.fh[st.type]:null;return v==='no'?'<p class="v-basis v-fh">'+esc(T.fh_no)+'</p>':a.fh==='mixed'?'<p class="v-basis v-fh">'+esc(T.fh_mixed)+'</p>':''}
@@ -493,7 +493,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
       out.innerHTML='<div class="v-est"><p class="eyebrow">'+esc(T.estimated_value)+' '+confChip(e)+'</p><p class="range">'+short(e.lo)+' – '+short(e.hi)+'</p><p class="mid">'+esc(T.middle_range)+': <b>'+aed(e.mid)+'</b>'+(size>=150?'':f(T.for_typical,{size:nf(sz)}))+'</p>'+
         '<div class="v-bar" aria-hidden="true"><i></i></div><div class="v-scale"><span>'+esc(T.lower_q)+'</span><span>'+esc(T.upper_q)+'</span></div>'+
         '<dl class="v-facts"><div><dt>'+esc(T.price_psf)+'</dt><dd>'+aed(e.mid/sz)+'</dd></div><div><dt>'+esc(T.sales_compared)+'</dt><dd>'+nf(e.n)+'</dd></div><div><dt>'+esc(r?T.rent_year:T.typical_size)+'</dt><dd>'+(r?aed(r.med):nf(sz)+' sq ft')+'</dd></div></dl>'+
-        (r&&st.status==='ready'?'<p class="v-basis">'+f(T.yield_line,{y:dec(100*r.med/e.mid,1)+'%',rent:aed(r.med),n:r.n,price:aed(e.mid)})+'</p>':'')+
+        (r&&st.status==='ready'?'<p class="v-basis">'+f(T.yield_line,{y:dec(100*r.med/e.mid,1)+'%',rent:aed(r.med),n:nf(r.n),price:aed(e.mid)})+'</p>':'')+
         '<p class="v-basis">'+basisE(e,a)+T.v_range_note+'</p>'+fhNote(a)+accLine()+'</div>'+compsHtml(a,sz,e.bld)+(gq?REPORT_BTN:'');
     }else{
       var price=num($('#v-price').value);
@@ -560,6 +560,7 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
     $('#report').classList.add('on');$('#report').scrollTop=0;
   }
   // "precise valuation" / "deal sheet" request
+  function waNum(v){var w=(v||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'');if(/^05\d{8}$/.test(w))w='971'+w.slice(1);return /^[1-9]\d{7,14}$/.test(w)?'+'+w:''}
   var fm=$('#v-form');
   fm.addEventListener('submit',function(e){
     e.preventDefault();var note=$('#v-note'),btn=fm.querySelector('button[type=submit]'),fdta=new FormData(fm);
@@ -567,10 +568,11 @@ function rentFor(a,st,sz){var r=a.r[st.type+'|'+st.beds];if(r)return r;var y=a.r
     var name=(fdta.get('name')||'').trim(),email=(fdta.get('email')||'').trim();
     if(!$('#v-area').value){note.textContent=T.need_area;var ar=$('#v-area');ar.focus();ar.scrollIntoView({behavior:'smooth',block:'center'});return}
     if(!valid(name,email,note))return;
+    var wa=waNum(fdta.get('phone'));if(!wa){note.textContent=T.need_wa;fm.querySelector('[name=phone]').focus();return}
     var goal=fdta.get('goal'),interest=MODE==='rent'?(goal==='Let'?'Let':'Rent'):MODE==='value'?(goal==='Let'?'Let':'Sell'):(st.status==='offplan'?'Off-plan':'Buy');
     var msg=(MODE==='rent'?'Rent review request. ':MODE==='value'?'Valuation request. ':'Deal sheet request. ')+summary()+((fdta.get('message')||'').trim()?'\nNotes: '+fdta.get('message').trim():'');
     btn.disabled=true;note.textContent=T.sending;
-    lead(name,email,fdta.get('phone')||'',interest,msg).then(function(ok2){
+    lead(name,email,wa,interest,msg+'\nReply on WhatsApp: https://wa.me/'+wa.slice(1)).then(function(ok2){
       if(ok2){fm.outerHTML='<div class="v-thanks">'+(MODE==='value'?T.thanks_value:T.thanks_check)+'</div>'}else{btn.disabled=false;note.textContent=T.send_fail}
     });
   });
@@ -700,7 +702,7 @@ def tool_page(lang, mode, data):
           <p hidden><label>-<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
           <label>{esc(T("full_name"))}<input name="name" autocomplete="name" required></label>
           <label>{esc(T("email"))}<input name="email" type="email" autocomplete="email" required></label>
-          <label>{esc(T("phone_opt"))}<input name="phone" type="tel" autocomplete="tel"></label>
+          <label>{esc(T("phone_opt"))}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" required placeholder="+971 50 123 4567"></label>
           {extra}
           <div class="full" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><button class="btn btn-ink" type="submit">{esc(btn)}</button><span class="v-note" id="v-note" role="status"></span></div>
         </form>
@@ -860,17 +862,19 @@ def pulse_page(lang, weeks, i, archive=False):
 # ------------------------------------------------------------------ landing pages (ar / ru / zh)
 CONTACT_JS = r'''
 (function(){
+  function waNum(v){var w=(v||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'');if(/^05\d{8}$/.test(w))w='971'+w.slice(1);return /^[1-9]\d{7,14}$/.test(w)?'+'+w:''}
   var T=JSON.parse(document.getElementById('tdata').textContent),f=document.getElementById('l-form');
   f.addEventListener('submit',function(e){
     e.preventDefault();var fd=new FormData(f),note=document.getElementById('l-note'),btn=f.querySelector('button[type=submit]');
     if((fd.get('_gotcha')||'').trim())return;
     var name=(fd.get('name')||'').trim(),email=(fd.get('email')||'').trim();
     if(name.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){note.textContent=T.need_name_email;return}
-    var sel=f.querySelector('[name=interest]'),label=sel.options[sel.selectedIndex].text,crm=sel.value,msg='['+T._lang+' site] '+label+((fd.get('message')||'').trim()?'\n'+fd.get('message').trim():'');
+    var wa=waNum(fd.get('phone'));if(!wa){note.textContent=T.need_wa;f.querySelector('[name=phone]').focus();return}
+    var sel=f.querySelector('[name=interest]'),label=sel.options[sel.selectedIndex].text,crm=sel.value,msg='['+T._lang+' site] '+label+((fd.get('message')||'').trim()?'\n'+fd.get('message').trim():'')+'\nReply on WhatsApp: https://wa.me/'+wa.slice(1);
     btn.disabled=true;note.textContent=T.sending;
-    var mail=new FormData();mail.append('_subject','Enquiry from plotmark.ae ('+T._lang+')');mail.append('name',name);mail.append('email',email);mail.append('phone',fd.get('phone')||'');mail.append('interest',label);mail.append('message',msg);
+    var mail=new FormData();mail.append('_subject','Enquiry from plotmark.ae ('+T._lang+')');mail.append('name',name);mail.append('email',email);mail.append('phone',wa);mail.append('interest',label);mail.append('message',msg);
     var p1=fetch(T._form,{method:'POST',body:mail,headers:{'Accept':'application/json'}}).then(function(r){return r.ok}).catch(function(){return false});
-    var p2=fetch(T._crm+'/rest/v1/rpc/submit_website_lead',{method:'POST',headers:{'Content-Type':'application/json','apikey':T._key,'Authorization':'Bearer '+T._key},body:JSON.stringify({p_name:name,p_email:email,p_phone:fd.get('phone')||null,p_interest:crm||null,p_message:msg,p_page:location.pathname})}).then(function(r){return r.ok}).catch(function(){return false});
+    var p2=fetch(T._crm+'/rest/v1/rpc/submit_website_lead',{method:'POST',headers:{'Content-Type':'application/json','apikey':T._key,'Authorization':'Bearer '+T._key},body:JSON.stringify({p_name:name,p_email:email,p_phone:wa,p_interest:crm||null,p_message:msg,p_page:location.pathname})}).then(function(r){return r.ok}).catch(function(){return false});
     Promise.all([p1,p2]).then(function(r){if(r[0]||r[1]){f.outerHTML='<div class="v-thanks">'+T.thanks_contact+'</div>'}else{btn.disabled=false;note.textContent=T.send_fail}});
   });
 })();
@@ -929,7 +933,7 @@ def landing_page(lang, weeks):
       <p hidden><label>-<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
       <label>{esc(T("full_name"))}<input name="name" autocomplete="name" required></label>
       <label>{esc(T("email"))}<input name="email" type="email" autocomplete="email" required></label>
-      <label>{esc(T("phone_opt"))}<input name="phone" type="tel" autocomplete="tel"></label>
+      <label>{esc(T("phone_opt"))}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" required placeholder="+971 50 123 4567"></label>
       <label>{esc(T("interest"))}<select name="interest">{opts}</select></label>
       <label class="full">{esc(T("message"))}<textarea name="message"></textarea></label>
       <div class="full" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><button class="btn btn-ink" type="submit">{esc(T("send"))}</button><span class="v-note" id="l-note" role="status"></span></div>

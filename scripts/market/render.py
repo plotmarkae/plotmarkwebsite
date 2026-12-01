@@ -140,6 +140,11 @@ CSS = '''
 
 def main():
     data, state = load(); mark_partial(data)
+    try:   # same community figures as the community pages (cleaned DLD sales)
+        from align import align_communities
+        print('communities aligned:', align_communities(data, load_valuation(data)[0]))
+    except Exception as e:
+        print('community alignment skipped:', e)
     src = open('insights/index.html').read()
     head_tpl = src[:src.index('</head>')]
     style = re.search(r'<style>.*?</style>', head_tpl, flags=re.S).group(0).replace('</style>', CSS + '</style>')
@@ -198,7 +203,7 @@ def main():
       <h2 id="c2">Communities we cover</h2>
       <p class="sub">Sales and prices: {p1}. Rents: {p2}. Medians shown where there are at least 10 records.</p>
       <div class="scroll"><table class="mtable cm">
-        <thead><tr><th>Community</th><th>Sales</th><th>Median price per sq ft (apartments)</th><th>Off-plan share</th><th>Median annual rent (flats)</th></tr></thead>
+        <thead><tr><th>Community</th><th>All sales</th><th>Median price per sq ft (apartments)</th><th>Off-plan share of homes</th><th>Median annual rent (flats)</th></tr></thead>
         <tbody>{comm_rows(data['communities'])}</tbody>
       </table></div>
     </div>
@@ -474,7 +479,16 @@ def publish_area_files(vdata, vstate):
     print('area files copied from the live site:', n)
 
 
+_VAL = {}
+
+
 def load_valuation(market):
+    if 'v' not in _VAL:
+        _VAL['v'] = _load_valuation(market)
+    return _VAL['v']
+
+
+def _load_valuation(market):
     if os.path.exists('market-data/valuation.json'):
         return json.load(open('market-data/valuation.json')), 'fresh'
     try:
@@ -618,7 +632,7 @@ def homepage(data, weeks=None):
           <div><dt>Value</dt><dd>{bn(d['sales_value'])}</dd><small>last 90 days</small></div>
           <div><dt>Off-plan</dt><dd>{pct(d['offplan_share'])}</dd><small>of sales</small></div>
           <div><dt>Price / sq ft</dt><dd>{aed(d['median_psf_units'])}</dd><small>median, apartments</small></div>
-          <div><dt>Rent / year</dt><dd>{aed(d['median_rent_flats'])}</dd><small>median flat, new contracts</small></div>
+          <div><dt>Rent / year</dt><dd>{aed(d['median_rent_flats'])}</dd><small>median flat, Ejari, last 30 days</small></div>
           <div><dt>Sales this year</dt><dd>{num(ytd)}</dd><small>since 1 January</small></div>
         </dl>
         <div class="pulse-chart"><span class="lbl">Sales by month</span>{chg}{spark(months)}</div>
