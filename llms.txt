@@ -24,6 +24,7 @@
 
 ## Pages
 - Community pages, updated weekly from DLD data (price per sq ft, prices by bedrooms, rents, gross yield, off-plan share, FAQs): [Dubai Marina](https://plotmark.ae/dubai-marina/), [Palm Jumeirah](https://plotmark.ae/palm-jumeirah/), [Jumeirah Village Circle](https://plotmark.ae/jumeirah-village-circle/), [Dubai Hills Estate](https://plotmark.ae/dubai-hills-estate/), [Downtown Dubai](https://plotmark.ae/downtown-dubai/), [Business Bay](https://plotmark.ae/business-bay/), [Dubai Creek Harbour](https://plotmark.ae/dubai-creek-harbour/), [Dubai South](https://plotmark.ae/dubai-south/).
+- [About Plotmark](https://plotmark.ae/about/): who we are, what we do, how we use Dubai Land Department data, what we do not do, and company details
 - [Home](https://plotmark.ae/): services, communities, how it works, FAQ and enquiry form
 - [Dubai mortgage calculator](https://plotmark.ae/mortgages/): monthly payment, maximum loan under UAE Central Bank limits (80% first home up to AED 5M for expatriates, 70% above; 50% off-plan; 50% debt burden ratio; 25-year maximum term), and upfront costs (4% DLD transfer fee, 0.25% + AED 290 mortgage registration, trustee fee). Plotmark is a real estate brokerage, not a mortgage broker.
 - [Rent increase check](https://plotmark.ae/rent-check/): compares a tenant's current rent with registered Ejari contracts for similar homes (community, type, bedrooms, size) and shows the maximum increase allowed under Decree No. 43 of 2013; indicative, the binding figure is DLD's Smart Rental Index.

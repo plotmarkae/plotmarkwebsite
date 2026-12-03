@@ -284,7 +284,7 @@ def main():
         print('sitemap / llms.txt update skipped:', e)
 
 
-STATIC_PAGES = [('/', None), ('/mortgages/', '2026-11-30'), ('/insights/', '2026-11-30'),
+STATIC_PAGES = [('/', None), ('/about/', '2026-12-03'), ('/mortgages/', '2026-11-30'), ('/insights/', '2026-11-30'),
                 ('/insights/off-plan-vs-ready-property-dubai/', '2026-11-25'), ('/insights/cost-of-buying-property-dubai/', '2026-11-25'),
                 ('/insights/renting-a-home-in-dubai/', '2026-11-25'), ('/insights/dubai-mortgage-rules-explained/', '2026-11-30'), ('/market/', None), ('/news/', None)] + \
                [(p, None) for p in ('/dubai-marina/', '/palm-jumeirah/', '/jumeirah-village-circle/', '/dubai-hills-estate/',
