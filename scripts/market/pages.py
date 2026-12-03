@@ -1154,7 +1154,8 @@ def _community_page(name, a, c, weeks, upd, by_sales, by_psf, vdata):
   <div class="l-tools sec-gap">
     <a class="l-tool" href="/valuation/?area={q}"><h3>Value a home in {esc(name)}</h3><p>Price range for your exact size, bedrooms and status, with a PDF report.</p><span>Instant valuation →</span></a>
     <a class="l-tool" href="/price-check/?area={q}"><h3>Is this {esc(name)} price fair?</h3><p>Compare an asking price with what similar homes actually sold for.</p><span>Check a price →</span></a>
-    <a class="l-tool" href="/market-pulse/"><h3>Dubai Market Pulse</h3><p>This week's numbers across Dubai, with our reading of them.</p><span>Read this week →</span></a>
+    <a class="l-tool" href="/price-alerts/?area={urllib.parse.quote(name)}"><h3>Price alerts for {esc(name)}</h3><p>A monthly update on prices, rents and below-market homes, by WhatsApp or email.</p><span>Set an alert →</span></a>
+    <a class="l-tool" href="/market-report/"><h3>Dubai market report</h3><p>This month's sales, prices, rents and yields across Dubai, as a PDF.</p><span>Get the report →</span></a>
   </div>
   <h2 class="eyebrow sec-h">Questions about {esc(name)}</h2>
   <div class="pp-grid">{faq_html}</div>
