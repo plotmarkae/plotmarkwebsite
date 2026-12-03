@@ -286,7 +286,7 @@ def build(items):
     import pages
     esc = lambda s: html.escape(str(s or ''), quote=True)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=4)))
-    title = 'Gulf Property News: Dubai, UAE and Saudi Real Estate Headlines | Plotmark'
+    title = 'Gulf Property News: Dubai, UAE & Saudi Headlines | Plotmark'
     desc = 'The latest real estate news from Gulf publications in one place: Dubai, Abu Dhabi, Saudi Arabia and Qatar. Each headline links to the original source.'
     ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Gulf property news", "url": "https://plotmark.ae/news/",
            "description": desc, "dateModified": now.isoformat(timespec='minutes'), "isPartOf": {"@id": "https://plotmark.ae/#website"},

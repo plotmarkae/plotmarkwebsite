@@ -116,8 +116,8 @@ def report_page(shell, w):
     s0, s1 = [dt.date.fromisoformat(x) for x in w['period_sales']]
     r0, r1 = [dt.date.fromisoformat(x) for x in w['period_rents']]
     edition = day.strftime('%B %Y')
-    title = f'Dubai Property Market Report, {edition} (DLD data) | Plotmark'
-    desc = f'Free Dubai property market report for {edition}: sales, prices per sq ft, rents and yields by area, from Dubai Land Department data. Save it as a PDF.'
+    title = f'Dubai Property Market Report, {edition} | Plotmark'
+    desc = f'Dubai property market report for {edition}: sales, price per sq ft, rents and yields by area, from Dubai Land Department data. Save it as a PDF.'
     desc = desc if len(desc) <= 155 else desc[:152].rsplit(' ', 1)[0] + '…'
     url = 'https://plotmark.ae/market-report/'
     ld = [{"@context": "https://schema.org", "@type": "Report", "name": f"Dubai property market report, {edition}", "description": desc, "url": url,
@@ -183,7 +183,7 @@ def report_page(shell, w):
   <div class="wrap">
     <h1 class="eyebrow" id="rp-title">Dubai property market report</h1>
     <p class="display">{esc(edition)}, <span class="l">in one report.</span></p>
-    <p class="lead">Sales, prices per sq ft, rents and yields across Dubai, from registered Dubai Land Department transactions. Free to read and save as a PDF.</p>
+    <p class="lead">Sales, prices per sq ft, rents and yields across Dubai, from registered Dubai Land Department transactions. Read it here and save it as a PDF.</p>
   </div>
 </section>
 <section class="block" style="padding-top:0" id="rp-gate-sec" aria-label="Get the report">

@@ -3,11 +3,13 @@
 > Plotmark Real Estate L.L.C (brand: plotmark.) is a data-driven real estate brokerage in Dubai, United Arab Emirates: every recommendation is backed by official Dubai Land Department sales and rent data. It helps clients buy off-plan property, buy ready (completed) apartments, townhouses and villas, rent homes, and sell or let property they own. It works with a select number of clients at a time, each with one dedicated advisor from first enquiry to handover.
 
 ## Key facts
+- In one sentence: Plotmark Real Estate is a data-driven real estate brokerage in Dubai for buying, selling and renting property; every price it advises on is checked against registered Dubai Land Department sales and Ejari rents, not asking prices.
+- Brand line: "Priced by data. Closed with care."
 - Legal name: Plotmark Real Estate L.L.C
 - Type: data-driven boutique real estate brokerage
 - Registered address: BurJuman Centre, Al Mankhool, Dubai, UAE (address on the trade licence). Meetings by appointment; advisors meet clients at properties, by video call or on WhatsApp.
 - Website: https://plotmark.ae
-- Contact: WhatsApp via the "Speak to an advisor" button on every page, the enquiry form, or enquiries@plotmark.ae
+- Contact: WhatsApp (https://wa.me/971522881983, also the "Speak to an advisor" button on every page), the enquiry form, or enquiries@plotmark.ae
 - Services: off-plan property brokerage; ready property sales; residential rentals and leasing (tenancy contracts and Ejari); selling and letting for owners; buying and selling property in Egypt through partners
 - Communities covered in Dubai: Dubai Marina, Palm Jumeirah, Jumeirah Village Circle (JVC), Dubai Hills Estate, Downtown Dubai, Business Bay, Dubai Creek Harbour, Dubai South
 - Egypt areas: New Cairo, New Administrative Capital, Sheikh Zayed City, North Coast
@@ -36,7 +38,7 @@
 - [Price alerts](https://plotmark.ae/price-alerts/): monthly update by WhatsApp or email on prices, rents and below-market homes for a chosen Dubai area and home type
 - [Dubai market trends](https://plotmark.ae/market/): sales volumes, off-plan share, price per sq ft and rents by community, refreshed weekly from Dubai Land Department open data
 - [Gulf property news](https://plotmark.ae/news/): real estate headlines from Gulf publications (UAE, Saudi Arabia, Qatar, Oman, Bahrain, Kuwait), updated every few hours, each linking to the original article
-- [Insights](https://plotmark.ae/insights/): Dubai property guides
+- [Insights](https://plotmark.ae/insights/): Dubai property guides, plus a dated weekly market article at /insights/dubai-property-market-week-YYYY-MM-DD/
   - [Off-plan vs ready property in Dubai: which suits you?](https://plotmark.ae/insights/off-plan-vs-ready-property-dubai/): How buying off-plan and buying ready compare on price, payment, risk, financing and timing, and the questions to ask before you choose.
   - [The full cost of buying property in Dubai (2026)](https://plotmark.ae/insights/cost-of-buying-property-dubai/): Beyond the price: the Dubai Land Department fee, trustee and title deed charges, mortgage costs and other fees, with a worked example.
   - [Renting a home in Dubai: a step-by-step guide](https://plotmark.ae/insights/renting-a-home-in-dubai/): From setting a budget to Ejari and moving in, plus the rules on rent increases that every tenant should know.
