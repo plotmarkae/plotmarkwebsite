@@ -792,6 +792,8 @@ def pulse_page(lang, weeks, i, archive=False):
     sep = t(lang, 'title_sep') if 'title_sep' in S[lang] else ': '
     title = f'{T("p_eyebrow")}{sep}{T("p_title", date=date_txt)} | Plotmark'
     desc = T('meta_p') if 'meta_p' in S[lang] else T('p_lead')
+    desc = (f'{T("p_title", date=date_txt)}。' + desc.replace('迪拜房地产市场每周周报：', '迪拜房地产市场数据，', 1)) if lang == 'zh' else f'{T("p_title", date=date_txt)}{sep}{desc}'   # each week's page gets its own description
+    if len(desc) > 160: desc = desc[:157].rsplit(' ', 1)[0] + '…'
     ld = [{"@context": "https://schema.org", "@type": "Article", "headline": f'{T("p_eyebrow")}{sep}{T("p_title", date=date_txt)}', "description": desc,
            "datePublished": w['date'], "dateModified": w['date'], "inLanguage": META[lang]['hl'], "author": {"@type": "Organization", "name": "Plotmark Real Estate", "url": SITE + "/"},
            "publisher": {"@id": SITE + "/#agency"}, "mainEntityOfPage": SITE + path, "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/",

@@ -25,7 +25,7 @@ def label(name):
 
 
 CSS = '''
-.rp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+.rp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:stretch}
 .rp-list{margin:14px 0 0;padding-left:20px;font-size:15px;line-height:1.75}
 .rp-list li{margin:4px 0}
 .rp-gate .vf{margin-top:16px}

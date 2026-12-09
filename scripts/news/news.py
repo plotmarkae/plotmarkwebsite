@@ -310,7 +310,7 @@ def build(items):
             last_day = day
         teaser = f'<p>{esc(it["teaser"])}</p>' if it.get('teaser') else ''
         cards.append(f'''<a class="nw" href="{esc(it["url"])}" target="_blank" rel="noopener nofollow" data-c="{esc(it["country"])}" data-t="{esc(it["topic"])}">
-  <span class="meta"><span class="tag">{esc(it["topic"])}</span><span>{esc(it["country"])}</span><span>· {esc(it["source"])}</span><span>· {d.strftime("%H:%M")}</span></span>
+  <span class="meta"><span class="tag">{esc(it["topic"])}</span><span>{esc(it["country"])}&nbsp;· {esc(it["source"])}&nbsp;· {d.strftime("%H:%M")}</span></span>
   <h3>{esc(it["title"])}</h3>{teaser}
   <span class="go">Read on {esc(it["source"])} ↗</span>
 </a>''')
@@ -337,6 +337,8 @@ def build(items):
 </main>'''
     os.makedirs('news', exist_ok=True)
     with open('news/index.html', 'w') as f:
+        if 'advisor.js' not in bottom:
+            bottom = bottom.replace('</body>', '<script src="/advisor.js" defer></script>\n</body>', 1)
         f.write(top + main + '\n<script>' + JS + '</script>' + bottom)
     with open('news/data.json', 'w') as f:
         json.dump({'updated': now.isoformat(timespec='minutes'), 'items': items}, f, ensure_ascii=False)
