@@ -39,6 +39,7 @@
 - Other languages: Arabic https://plotmark.ae/ar/ · Russian https://plotmark.ae/ru/ · Chinese https://plotmark.ae/zh/ (landing page, valuation, price check and market pulse in each).
 - [Dubai market report](https://plotmark.ae/market-report/): monthly report from DLD data (sales, price per sq ft, rents, eight communities, most traded areas, highest gross yields), readable on the page and saved as a PDF after leaving contact details
 - [Price alerts](https://plotmark.ae/price-alerts/): monthly update by WhatsApp or email on prices, rents and below-market homes for a chosen Dubai area and home type
+- [Dubai's most traded buildings](https://plotmark.ae/buildings/): the ten most traded ready buildings and ten off-plan projects this year, each with its own page (registered sales since January, median price per sq ft, typical size, recent sales, area rents), from DLD data and updated weekly
 - [Dubai market trends](https://plotmark.ae/market/): sales volumes, off-plan share, price per sq ft and rents by community, refreshed weekly from Dubai Land Department open data
 - [Gulf property news](https://plotmark.ae/news/): real estate headlines from Gulf publications (UAE, Saudi Arabia, Qatar, Oman, Bahrain, Kuwait), updated every few hours, each linking to the original article
 - [Insights](https://plotmark.ae/insights/): Dubai property guides, plus a dated weekly market article at /insights/dubai-property-market-week-YYYY-MM-DD/

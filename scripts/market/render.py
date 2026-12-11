@@ -246,7 +246,7 @@ def main():
   </div>
 </section>
 <section class="block" style="padding-top:0" aria-label="Next step">
-  <div class="wrap"><div class="cta-line"><h2>Want the numbers for a specific building? <span style="font-weight:300">Ask us.</span></h2><a class="btn btn-ink" href="/#contact">Send an enquiry</a></div></div>
+  <div class="wrap"><div class="cta-line"><h2>Want the numbers for a specific building? <span style="font-weight:300">Start here.</span></h2><a class="btn btn-ink" href="/buildings/">Most traded buildings</a></div></div>
 </section>
 </main>'''
     page = head + '</head>\n<body>\n\n' + defs + topbar + '\n' + header + '\n\n' + main_html + '\n\n' + footer + '\n\n' + menu_js + '\n</body>\n</html>\n'
@@ -279,6 +279,11 @@ def main():
         report.build(lambda t, d, u, o, l, c, cur: shell(t, d, u, o, l, VCSS + c, cur))
     except Exception as e:
         print('report / alerts pages skipped:', e)
+    try:   # building pages: the most traded ready buildings and off-plan projects, from the valuation files
+        import towers
+        towers.build(lambda t, d, u, o, l, c, cur: shell(t, d, u, o, l, VCSS + c, cur))
+    except Exception as e:
+        print('building pages skipped:', e)
     try:
         homepage(data, weeks)
     except Exception as e:
@@ -310,6 +315,9 @@ def seo_files(data, weeks):
         if all(_p != u for u, _ in urls):
             _m = re.search(r'<time datetime="(\d{4}-\d{2}-\d{2})"', open(_f).read())
             urls.append((_p, _m.group(1) if _m else today))
+    for _f in sorted(_g.glob('buildings/*/index.html')) + (['buildings/index.html'] if os.path.exists('buildings/index.html') else []):
+        _p = '/' + _f[:-len('index.html')]
+        if all(_p != u for u, _ in urls): urls.append((_p, today))
     for group in LANG_SETS.values():
         for hl, p in group.items():
             if p != '/': urls.append((p, today))
