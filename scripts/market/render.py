@@ -161,7 +161,7 @@ def main():
         d = data['dubai']; upd = dlong(data['generated_at'])
         p1 = f"{dlong(d['period_sales'][0])} – {dlong(d['period_sales'][1])}"
         p2 = f"{dlong(d['period_rents'][0])} – {dlong(d['period_rents'][1])}"
-        ld = [{"@context": "https://schema.org", "@type": "Dataset", "name": "Dubai property market trends", "description": desc,
+        ld = [{"@context": "https://schema.org", "@type": "Dataset", "@id": "https://plotmark.ae/market/#dataset", "name": "Dubai property market trends", "description": desc,
                "url": "https://plotmark.ae/market/", "dateModified": data['generated_at'][:10], "creator": {"@id": "https://plotmark.ae/#agency"},
                "isBasedOn": "https://dubailand.gov.ae/en/open-data/real-estate-data/", "spatialCoverage": {"@type": "Place", "name": "Dubai, United Arab Emirates"},
                "temporalCoverage": f"{d['period_sales'][0]}/{d['period_sales'][1]}", "inLanguage": "en", "isAccessibleForFree": True,
