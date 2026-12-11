@@ -291,7 +291,7 @@ def shell(lang, page, title, desc, path, ld, extra_css='', og_title=None):
         <p style="max-width:24rem">{esc(t(lang, "footer_about"))}</p>
       </div>
       <div><h4>{esc(t(lang, "footer_tools"))}</h4><ul>{tools}<li><a href="/">{esc(t(lang, "nav_english"))}</a></li></ul></div>
-      <div><h4>{esc(t(lang, "footer_contact"))}</h4><ul><li><a href="mailto:enquiries@plotmark.ae">enquiries@plotmark.ae</a></li><li><a href="https://www.linkedin.com/company/145578488/" rel="noopener me" target="_blank">LinkedIn</a></li><li>{esc(t(lang, "address"))}</li><li>{langs_bar(lang, page)}</li></ul></div>
+      <div><h4>{esc(t(lang, "footer_contact"))}</h4><ul><li><a href="mailto:enquiries@plotmark.ae">enquiries@plotmark.ae</a></li><li><a href="https://www.linkedin.com/company/145578488/" rel="noopener me" target="_blank">LinkedIn</a></li><li><a href="https://www.instagram.com/plotmark.ae/" rel="noopener me" target="_blank">Instagram</a></li><li>{esc(t(lang, "address"))}</li><li>{langs_bar(lang, page)}</li></ul></div>
     </div>
     <div class="legal"><span>{esc(t(lang, "rights"))}</span><span>{esc(t(lang, "licence_line"))}</span></div>
   </div>
