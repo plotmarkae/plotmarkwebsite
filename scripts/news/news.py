@@ -217,6 +217,9 @@ def similar(a, b):
     return bool(a and b) and len(a & b) / len(a | b) >= 0.7
 
 
+FREE = re.compile(r'\bfree\b', re.I)   # matches "free", not "freehold"
+
+
 def merge(new, old):
     now = dt.datetime.now(dt.timezone.utc)
     out = []
@@ -224,6 +227,8 @@ def merge(new, old):
     for it in sorted(new + old, key=lambda i: 'news.google.com' in i['url']):
         if (now - dt.datetime.fromisoformat(it['date'])).days > KEEP_DAYS or not trusted(it['source']):
             continue
+        if FREE.search(f"{it['title']} {it.get('teaser', '')}"):
+            continue   # house rule: the word "free" never appears on the site
         if any(similar(it['title'], o['title']) for o in out):
             continue
         out.append(it)
