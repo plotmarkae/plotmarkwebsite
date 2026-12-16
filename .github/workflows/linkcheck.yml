@@ -1,0 +1,10 @@
+name: Link check (one-off)
+on:
+  push:
+    branches: [linkcheck]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .lc/crawl.py
