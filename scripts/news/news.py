@@ -218,6 +218,8 @@ def similar(a, b):
 
 
 FREE = re.compile(r'\bfree\b', re.I)   # matches "free", not "freehold"
+# feed test strings that sometimes leak into publishers' teasers (e.g. "xss capability probe 16433")
+JUNK_TEASER = re.compile(r'\bxss\b|capability probe|lorem ipsum|<\s*script|\bsql injection\b|\btest(ing)? (post|item|entry|article)\b', re.I)
 
 
 def merge(new, old):
@@ -227,6 +229,8 @@ def merge(new, old):
     for it in sorted(new + old, key=lambda i: 'news.google.com' in i['url']):
         if (now - dt.datetime.fromisoformat(it['date'])).days > KEEP_DAYS or not trusted(it['source']):
             continue
+        if JUNK_TEASER.search(it.get('teaser', '')):
+            it = {**it, 'teaser': ''}   # keep the headline, drop a junk teaser
         if FREE.search(f"{it['title']} {it.get('teaser', '')}"):
             continue   # house rule: the word "free" never appears on the site
         if any(similar(it['title'], o['title']) for o in out):
