@@ -330,7 +330,7 @@ def build(items):
   <div class="wrap">
     <h1 class="eyebrow" id="nw-title">Gulf property news</h1>
     <p class="display">Today's real estate headlines<span style="color:var(--saffron)">.</span></p>
-    <p class="lead">Dubai, the UAE, Saudi Arabia and the wider Gulf, from the region's newspapers and business titles. Tap a story to read it at the source. Updated {esc(now.strftime("%-d %B %Y, %H:%M"))} Dubai time.</p>
+    <p class="lead">Dubai, the UAE, Saudi Arabia and the wider Gulf, from the region's newspapers and business titles. Tap a story to read it at the source.</p>
     {bar}
   </div>
 </section>
@@ -340,7 +340,7 @@ def build(items):
 {body}
     </div>
     <p class="nw-empty" id="nw-none" hidden>No headlines for this filter in the last three weeks.</p>
-    <p class="nw-note">Headlines and short excerpts belong to the publishers named on each story and link to their websites. Plotmark selects Gulf real estate stories automatically and does not edit them. For registered prices and rents, see <a href="/market/">Dubai market data</a> and this week's <a href="/market-pulse/">Market Pulse</a>.</p>
+    <p class="nw-note">Updated {esc(now.strftime("%-d %B %Y, %H:%M"))} Dubai time. Headlines and short excerpts belong to the publishers named on each story and link to their websites. Plotmark selects Gulf real estate stories automatically and does not edit them. For registered prices and rents, see <a href="/market/">Dubai market data</a> and this week's <a href="/market-pulse/">Market Pulse</a>.</p>
   </div>
 </section>
 </main>'''

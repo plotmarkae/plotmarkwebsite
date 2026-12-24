@@ -183,7 +183,7 @@ def report_page(shell, w):
   <div class="wrap">
     <h1 class="eyebrow" id="rp-title">Dubai property market report</h1>
     <p class="display">{esc(edition)}, <span class="l">in one report.</span></p>
-    <p class="lead">Sales, prices per sq ft, rents and yields across Dubai, from registered Dubai Land Department transactions. Read it here and save it as a PDF.</p>
+    <p class="lead">Sales, prices per sq ft, rents and yields across Dubai. Read it here and save it as a PDF.</p>
   </div>
 </section>
 <section class="block" style="padding-top:0" id="rp-gate-sec" aria-label="Get the report">
@@ -197,7 +197,7 @@ def report_page(shell, w):
         <li>The ten most traded areas, with typical 1- and 2-bed prices</li>
         <li>The ten highest apartment yields</li>
       </ul>
-      <p class="rp-note" style="margin-top:14px">Updated every Monday. Data to {s1:%-d %B %Y}.</p>
+      
     </div>
     <div class="v-card rp-gate">
       <h2>Get the report</h2><p class="sub">Opens straight away on this page. We'll also send you next month's edition.</p>

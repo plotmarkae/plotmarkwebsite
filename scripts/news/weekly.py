@@ -92,7 +92,7 @@ def build(date=None, read=None):
 <p>Next: check a price with the <a href="/price-check/">price check</a>, value your home with the <a href="/valuation/">instant valuation</a>, see the full <a href="/market-pulse/">Market Pulse</a>, or read today's <a href="/news/">Gulf property news</a>.</p>
 <p class="disclaimer">Source: Dubai Land Department open data. Sales are registered transactions in the last 90 days; rents are Ejari contracts in the last 30 days. Medians and gross yields (median rent per sq ft divided by median price per sq ft). Recent figures can change as late registrations arrive. Market information, not a valuation or investment advice.</p>
 '''
-    dek = f'{d["sales_count"]:,} sales in 90 days, {d["offplan_share"]}% off-plan, and where prices, rents and yields stand, from Dubai Land Department data.'
+    dek = f'{d["sales_count"]:,} sales in 90 days, {d["offplan_share"]}% off-plan, and where prices, rents and yields stand.'
     desc = f'Dubai property market for the week to {nice_date(day)}: {d["sales_count"]:,} sales in 90 days, {d["offplan_share"]}% off-plan, AED {d["median_psf_units"]:,}/sq ft, rents and yields.'
     desc = desc if len(desc) <= 155 else desc[:152].rsplit(' ', 1)[0] + '…'
 

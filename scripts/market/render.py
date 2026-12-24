@@ -209,14 +209,14 @@ def main():
     </div>
   </div>
 </section>'''
-        status = f'Updated {upd}. Refreshed every week from Dubai Land Department open data.'
+        status = f'Updated {upd}.'
         faq = market_faq(data, p1, p2)
         if faq:
             content += faq[0]
             ld.append(faq[1])
     else:
         ld = []; content = '<section class="block" style="padding-top:0"><div class="wrap"><div class="chart-card"><h2>Market data is being updated.</h2><p class="sub">Please check back shortly.</p></div></div></section>'
-        status = 'Refreshed every week from Dubai Land Department open data.'
+        status = ''
 
     ldt = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>\n' for x in ld)
     head = re.sub(r'<title>.*?</title>', f'<title>{html.escape(title)}</title>', head_tpl, flags=re.S)
@@ -235,14 +235,14 @@ def main():
   <div class="wrap">
     <h1 class="eyebrow" id="mk-title">Dubai property market trends</h1>
     <p class="display">The market, <span class="l">in numbers</span><span style="color:var(--saffron)">.</span></p>
-    <p class="lead">Sales, prices and rents across Dubai and the communities Plotmark covers, from official Dubai Land Department records. {status}</p>
+    <p class="lead">Sales, prices and rents across Dubai and the communities Plotmark covers.</p>
   </div>
 </section>
 {content}
 <section class="block" style="padding-top:0" aria-labelledby="mm">
   <div class="wrap">
     <h2 id="mm" class="eyebrow" style="margin-bottom:14px">How these figures are made</h2>
-    <p class="method">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, which DLD publishes for the current calendar year. Sales are registered sale transactions (ready and off-plan); prices per square foot use the registered value and actual area of apartments, and medians reduce the effect of unusual deals. Rents are annual amounts on Ejari-registered tenancy contracts for flats, new and renewed. Communities follow DLD area names (for example Marsa Dubai for Dubai Marina, Burj Khalifa for Downtown Dubai, and Al Barsha South Fourth for Jumeirah Village Circle), so boundaries can differ from marketing names. Recent records can still be added after publication. Figures are for general information only and are not a valuation or investment advice.</p>
+    <p class="method">Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, which DLD publishes for the current calendar year. Sales are registered sale transactions (ready and off-plan); prices per square foot use the registered value and actual area of apartments, and medians reduce the effect of unusual deals. Rents are annual amounts on Ejari-registered tenancy contracts for flats, new and renewed. Communities follow DLD area names (for example Marsa Dubai for Dubai Marina, Burj Khalifa for Downtown Dubai, and Al Barsha South Fourth for Jumeirah Village Circle), so boundaries can differ from marketing names. Recent records can still be added after publication. Figures are for general information only and are not a valuation or investment advice. {status}</p>
   </div>
 </section>
 <section class="block" style="padding-top:0" aria-label="Next step">
@@ -630,7 +630,7 @@ def homepage(data, weeks=None):
 <section class="pulse" aria-labelledby="pulse-title">
   <div class="wrap">
     <div class="pulse-card">
-      <div class="pulse-top"><div><p class="eyebrow pulse-live">Dubai market this week</p><h2 id="pulse-title">Every sale and rent, from the Land Department.</h2></div><span class="src">Updated {upd} · Source: Dubai Land Department</span></div>
+      <div class="pulse-top"><div><p class="eyebrow pulse-live">Dubai market this week</p><h2 id="pulse-title">Every sale and rent, from the Land Department.</h2></div></div>
       <div class="pulse-grid">
         <dl class="pulse-stats">
           <div><dt>Sales</dt><dd>{num(d['sales_count'])}</dd><small>last 90 days</small></div>
@@ -643,6 +643,7 @@ def homepage(data, weeks=None):
         <div class="pulse-chart"><span class="lbl">Sales by month</span>{chg}{spark(months)}</div>
       </div>
       {take}<div class="pulse-links"><a href="/market-pulse/">This week's Market Pulse →</a><a href="/price-check/">Is this price fair? →</a><a href="/rent-check/">Is your rent fair? →</a><a href="/valuation/">What is your home worth? →</a><a href="/market/">Prices by community →</a></div>
+      <p class="src" style="font-size:12px;color:var(--muted);margin:14px 0 0">Source: Dubai Land Department · Updated {upd}</p>
     </div>
   </div>
 </section>

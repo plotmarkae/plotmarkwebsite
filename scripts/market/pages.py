@@ -687,7 +687,7 @@ def tool_page(lang, mode, data):
   <div class="wrap">
     <h1 class="eyebrow" id="v-title">{esc(eyebrow)}</h1>
     <p class="display">{esc(da)} <span class="l">{esc(db)}</span>{dot}</p>
-    <p class="lead">{esc(lead_txt)} {esc(upd)}</p>
+    <p class="lead">{esc(lead_txt)}</p>
   </div>
 </section>
 <section class="block" style="padding-top:0">
@@ -713,7 +713,7 @@ def tool_page(lang, mode, data):
 <section class="block" style="padding-top:0">
   <div class="wrap">
     <h2 class="eyebrow" style="margin-bottom:14px">{esc(how_h)}</h2>
-    <p class="method">{esc(how_p)} <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">{esc(T("dld_open_data"))}</a>. {cross}</p>
+    <p class="method">{esc(how_p)} <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">{esc(T("dld_open_data"))}</a>. {esc(upd)} {cross}</p>
   </div>
 </section>
 {faq_html}
@@ -896,7 +896,7 @@ def landing_page(lang, weeks):
     if weeks:
         d = weeks[-1]['dubai']
         market = f'''<section class="block" style="padding-top:0"><div class="wrap">
-  <h2 class="eyebrow" style="margin-bottom:6px">{esc(T("l_market_h"))}</h2><p class="method" style="margin:0 0 14px">{esc(T("l_market_src", date=fdate(weeks[-1]["date"], lang)))}</p>
+  <h2 class="eyebrow" style="margin-bottom:6px">{esc(T("l_market_h"))}</h2>
   <dl class="pp-stats">
     <div><dt>{esc(T("st_sales"))}</dt><dd>{d["sales_count"]:,}</dd></div>
     <div><dt>{esc(T("st_value"))}</dt><dd>{aed_short(d["sales_value"])}</dd></div>
@@ -904,6 +904,7 @@ def landing_page(lang, weeks):
     <div><dt>{esc(T("st_psf"))}</dt><dd>{aed(d["median_psf_units"])}</dd></div>
     <div><dt>{esc(T("st_rent"))}</dt><dd>{aed(d["median_rent_flats"])}</dd></div>
   </dl>
+  <p class="method" style="font-size:12px;margin:10px 0 0">{esc(T("l_market_src", date=fdate(weeks[-1]["date"], lang)))}</p>
 </div></section>'''
     tools = ''.join(f'<a class="l-tool" href="{url(lang, k)}"><h3>{esc(T(a))}</h3><p>{esc(T(b))}</p><span>→</span></a>'
                     for k, a, b in (('valuation', 'l_tool_value_t', 'l_tool_value_p'), ('price-check', 'l_tool_check_t', 'l_tool_check_p'), ('rent-check', 'l_tool_rent_t', 'l_tool_rent_p'), ('market-pulse', 'l_tool_pulse_t', 'l_tool_pulse_p')))
@@ -1144,7 +1145,7 @@ def _community_page(name, a, c, weeks, upd, by_sales, by_psf, vdata):
   <div class="wrap">
     <p class="eyebrow">Dubai community data</p>
     <h1 class="display">{esc(name)} property prices and rents</h1>
-    <p class="lead">{esc(BLURBS.get(name, ''))} Figures come from registered Dubai Land Department sales of the last 90 days and Ejari rents of the last 30 days. Updated <time datetime="{upd}">{esc(date_txt)}</time>.</p>
+    <p class="lead">{esc(BLURBS.get(name, ''))}</p>
   </div>
 </section>
 <section class="block" style="padding-top:0"><div class="wrap">
@@ -1152,7 +1153,7 @@ def _community_page(name, a, c, weeks, upd, by_sales, by_psf, vdata):
   {stats}
   <h2 class="eyebrow sec-h">Prices by home type, last 90 days</h2>
   {table}
-  <p class="method">Typical price and size are medians. Rents marked est. are median rent per sq ft for {esc(name)} applied to the typical size, because most Ejari contracts do not record bedrooms.</p>
+  <p class="method">Typical price and size are medians. Rents marked est. are median rent per sq ft for {esc(name)} applied to the typical size, because most Ejari contracts do not record bedrooms. Source: <a href="https://dubailand.gov.ae/en/open-data/real-estate-data/" rel="noopener">Dubai Land Department open data</a>, sales of the last 90 days and Ejari rents of the last 30 days. Updated <time datetime="{upd}">{esc(date_txt)}</time>.</p>
   <div class="l-tools sec-gap">
     <a class="l-tool" href="/valuation/?area={q}"><h3>Value a home in {esc(name)}</h3><p>Price range for your exact size, bedrooms and status, with a PDF report.</p><span>Instant valuation →</span></a>
     <a class="l-tool" href="/price-check/?area={q}"><h3>Is this {esc(name)} price fair?</h3><p>Compare an asking price with what similar homes actually sold for.</p><span>Check a price →</span></a>
