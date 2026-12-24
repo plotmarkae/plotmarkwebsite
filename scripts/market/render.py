@@ -1,6 +1,6 @@
 """Render market/, valuation/ and price-check/ pages (and the homepage market band) from DLD data. Runs on every deploy.
 Data comes from this pipeline's fetch job if it ran, otherwise from the live site's last data.json."""
-import json, os, re, html, urllib.request, datetime as dt
+import json, os, re, sys, html, urllib.request, datetime as dt
 
 def market_faq(data, p1, p2):
     """Questions people (and AI assistants) ask, answered from this week's figures."""
@@ -656,6 +656,12 @@ def homepage(data, weeks=None):
         s = re.sub(r'<!--TICKER-->.*?<!--/TICKER-->', lambda m: '<!--TICKER-->' + items + items + '<!--/TICKER-->', s, flags=re.S)
     open('index.html', 'w').write(s)
     print('homepage market band updated')
+    try:   # homepage news banner (headlines are refreshed again by scripts/news/news.py)
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'news'))
+        import banner
+        banner.build(None)
+    except Exception as e:
+        print('homepage banner skipped:', e)
 
 # ====================== "Is this price fair?" page ======================
 def shell(title, desc, url, og_title, ld, css, current):

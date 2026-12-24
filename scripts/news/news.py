@@ -391,8 +391,14 @@ def main():
         print('  ', i['date'][:16], '|', i['country'], '|', i['topic'], '|', i['source'], '|', i['title'][:110])
     if not items:
         hide_news()
-        return
-    build(items)
+    else:
+        build(items)
+    try:   # homepage news banner: biggest sales of the week and the latest headlines
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import banner
+        banner.build(items)
+    except Exception as e:
+        print('homepage banner skipped:', e)
 
 
 if __name__ == '__main__':
